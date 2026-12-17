@@ -35,8 +35,8 @@ const BUCKET = "fotos-empreendimentos";
  * `document`. Sao dois numeros que precisam concordar, e este comentario é o
  * unico vinculo entre eles.
  */
-const LADO_MAXIMO = 2560;
-const QUALIDADE = 82;
+const LADO_MAXIMO = 1600;
+const QUALIDADE = 75;
 
 function lerEnv() {
   const env = {};

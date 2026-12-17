@@ -10,10 +10,10 @@
  * O ganho é direto: o mesmo render em PNG ocupa cinco vezes mais que em WebP,
  * e o PNG existe para desenho com poucas cores, nao para foto ou render.
  *
- * **Isto mexe no arquivo guardado, e nao no que o investidor ve.** A entrega ja
- * é redimensionada e convertida pelo Supabase, em 1080px e 1600px (ver `CARTAO`
- * e `CHEIA` em `lib/portal/dados.ts`), entao a tela nao muda. O que muda é o
- * arquivo de origem — e é dele que as duas versoes sao geradas.
+ * **O arquivo guardado é o que o investidor baixa.** No Supabase a entrega era
+ * redimensionada na borda, em 1080px e 1600px (ver `CARTAO` e `CHEIA` em
+ * `lib/portal/dados.ts`). O Neon nao redimensiona: a foto sai do tamanho em que
+ * foi guardada, no cartao e na tela cheia.
  *
  * Nada aqui derruba o envio: qualquer falha de decodificacao devolve `null` e o
  * arquivo original segue o caminho de sempre, para ser aceito ou recusado pelo
@@ -23,23 +23,26 @@
 /**
  * O maior lado que sobra depois de encolher.
  *
- * 2560px é o dobro da maior largura que a entrega usa (1600). A folga existe
- * porque este arquivo é o **arquivo de origem**: dele saem as versoes de hoje e
- * as de um redesenho futuro, e reduzir ate 1600 fecharia essa porta.
+ * 1600px, a largura da tela cheia (`CHEIA`). Era 2560, com folga para gerar
+ * outras versoes a partir do arquivo; sem o redimensionamento do Supabase, essa
+ * folga virou peso para o investidor (pedido de 17/12/2026, depois de as fotos
+ * do Tourmaline serem reduzidas para este mesmo tamanho). O original de quem
+ * cadastra continua com ele.
  *
  * Imagem menor que isso nao é esticada — a escala é limitada a 1.
  */
-const LADO_MAXIMO = 2560;
+const LADO_MAXIMO = 1600;
 
 /**
  * As qualidades tentadas, em ordem.
  *
- * A primeira é a que quase sempre vale: 0,82 é indistinguivel do original a
- * olho. As de baixo só entram quando o arquivo ainda passa do teto depois de
+ * A primeira é a que quase sempre vale: 0,75 é indistinguivel do original a
+ * olho na largura de 1600 (conferido nas fotos do Tourmaline, que caíram pela
+ * metade). As de baixo só entram quando o arquivo ainda passa do teto depois de
  * encolhido — foto de obra com muito detalhe (andaime, tela de protecao,
  * folhagem) é o caso que resiste.
  */
-const QUALIDADES = [0.82, 0.7, 0.6];
+const QUALIDADES = [0.75, 0.65, 0.55];
 
 export type Convertida = {
   arquivo: File;

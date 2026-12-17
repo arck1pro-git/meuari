@@ -391,6 +391,11 @@ derruba todas as sessões da pessoa ("sair de todos os aparelhos", troca de senh
   - **`db/storage-para-neon.ts --copiar` sobrescreve no Neon o arquivo de tamanho diferente** com a versão do
     Supabase. Em 17/12/2026, 35 fotos e 1 contrato no Neon eram versões mais novas que as do Supabase (enviadas
     depois da troca): rode antes sem `--copiar` e não copie o que "difere" sem olhar.
+  - **As fotos no Neon saem do tamanho do arquivo.** O Supabase reduzia na borda (`CARTAO`, `CHEIA`); o Neon não reduz,
+    e o `transformar` não tem efeito lá. Em 17/12/2026, a pedido ("tao muito pesadas"), as 108 fotos do Tourmaline
+    foram reduzidas no próprio lugar para caber em 1600 × 1600, webp 75: de 21,7 MB para 11,2 MB, sem mudar o banco.
+    Os originais ficaram em `originais/fotos-empreendimentos/`. O envio do admin (`[tabela]/webp.ts`) passou a
+    gravar no mesmo tamanho: até 1600 px, com qualidade 0,75 (antes, 2560 px e 0,82).
   - **"Baixar vídeo":** a tela final mostra o botão só para quem tem o arquivo (`temVideoDaRetrospectiva`,
     conferido em paralelo na `RetrospectivaDoAno`); sem ele, sobra "Ver minha carteira". O link é
     `/portal/retrospectiva/video?ano=`, com as regras de `/arquivo`: sessão conferida no banco e só investidor,

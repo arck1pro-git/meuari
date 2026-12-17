@@ -398,8 +398,8 @@ export async function assinarVarias(
   /*
    * No Neon a foto sai do tamanho em que foi enviada: ele nao tem o
    * redimensionamento na borda que o Supabase tinha, e o `transformar` é
-   * ignorado. O painel ja manda WebP de ate 2560px (ver `paraWebp`), entao a
-   * perda é de banda, nao de imagem.
+   * ignorado. O painel manda WebP de ate 1600px (ver `paraWebp`), a largura da
+   * tela cheia, entao o cartao gasta banda a mais, mas a imagem nao perde.
    */
   if (cred) {
     await Promise.all(
