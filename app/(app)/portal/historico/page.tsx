@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { exigirSessao } from "@/lib/auth";
-import { montarHistorico } from "@/lib/portal/calculo";
 import { getAportes, getEmpreendimentosBasicos } from "@/lib/portal/dados";
+import { Extrato } from "../_componentes/extrato";
 import { IconeSetaEsquerda } from "../_componentes/icones";
-import { ListaHistorico } from "../_componentes/lista-historico";
+import { Rotulo } from "../_componentes/ui";
 
 export const metadata: Metadata = {
-  title: "Histórico · Amaan Invest",
+  title: "Extrato · Amaan Invest",
 };
 
 // Tudo vem do banco a cada visita, e a sessao decide de quem sao os dados.
@@ -39,42 +39,41 @@ export default async function HistoricoPage({
     ? todosOsAportes.filter((a) => a.empreendimentoId === selecionado)
     : todosOsAportes;
 
-  const historico = montarHistorico(aportes);
   const filtrado = selecionado
     ? empreendimentos.find((emp) => emp.id === selecionado)
     : undefined;
 
   return (
-    // O mesmo cinza do /portal: o historico é a tela cheia daquele bloco, e nao
-    // outra secao — mudar de chao ao clicar em "ver tudo" leria como sair do
-    // lugar. Comentario de linha porque `return (` só aceita um elemento, e um
-    // `{/* */}` aqui contaria como o primeiro.
-      <main className="mx-auto w-full max-w-5xl flex-1 bg-[#F7F8FA] px-5 pt-6 pb-28 sm:px-8 md:pt-10 md:pb-12">
-        {/* A volta leva ao /portal com o mesmo filtro, para a pessoa cair de
-            novo na tela que deixou. */}
-        <Link
-          href={selecionado ? `/portal?e=${selecionado}` : "/portal"}
-          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-marinho transition-colors hover:text-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
-        >
-          <IconeSetaEsquerda className="h-4 w-4" />
-          Voltar
-        </Link>
+    /*
+     * O chao branco vem da `Moldura`, igual ao do /portal: o extrato é a tela
+     * cheia daquele bloco, e nao outra secao.
+     *
+     * Coluna de 48rem, e nao 64: as linhas do extrato tem tres pecas — o que,
+     * de onde, quanto —, e esticadas o valor ia parar longe do nome dele.
+     */
+    <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-6 pb-12 sm:px-8 md:pt-10">
+      {/* A volta leva ao /portal com o mesmo filtro, para a pessoa cair de
+          novo na tela que deixou. Link de texto: so a cor responde, sem
+          degrau; o `alvo-de-toque` estica os 20px de altura a 44px. */}
+      <Link
+        href={selecionado ? `/portal?e=${selecionado}` : "/portal"}
+        className="alvo-de-toque relative inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-marinho transition-colors hover:text-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
+      >
+        <IconeSetaEsquerda className="h-4 w-4" />
+        Voltar
+      </Link>
 
-        <h1 className="mt-6 animate-surgir text-xl font-bold tracking-tight text-black">
-          Historico
+      {/* "Extrato", o mesmo nome do atalho que traz ate aqui. O rotulo miudo
+          é o `Rotulo` do kit, e nao a mesma lista de classes repetida. */}
+      <div className="mt-6 animate-surgir">
+        <Rotulo>Carteira</Rotulo>
+        <h1 className="mt-2 text-[1.75rem] leading-none font-semibold tracking-[-0.02em] text-tinta">
+          Extrato de aportes
         </h1>
+      </div>
 
-        {/* Com filtro ligado, dizer de qual empreendimento é a lista — sem o
-            seletor por perto, o titulo sozinho mentiria por omissao. */}
-        <p className="mt-1 mb-6 animate-surgir text-sm text-neutral-500 [animation-delay:60ms]">
-          {historico.length}{" "}
-          {historico.length === 1 ? "aporte" : "aportes"}
-          {filtrado ? ` em ${filtrado.nome}` : ""}
-        </p>
-
-        {/* O escalonado mora na propria lista: aqui ele pegaria o <ol> inteiro
-            como filho unico e os cartoes entrariam todos de uma vez. */}
-        <ListaHistorico itens={historico} />
-      </main>
+      {/* O total e os anos sao a mesma peca da aba Extrato do /portal. */}
+      <Extrato aportes={aportes} filtrado={filtrado} titulos="pagina" />
+    </main>
   );
 }

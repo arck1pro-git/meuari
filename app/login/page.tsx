@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import {
+  IconeObra,
+  IconeSino,
+  IconeTransparencia,
+} from "@/app/(app)/portal/_componentes/icones";
 import { BotaoInstalar } from "./instalar";
 import { inicioDe, sessaoValida } from "@/lib/auth";
 import { BotaoEntrar, DialogoEntrar } from "./dialogo-entrar";
@@ -15,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * O que o portal entrega — com os icones 3D de `public`.
+ * O que o portal entrega, em tres pastilhas.
  *
  * Sao tres pontos, e nao um catalogo: acompanhar a obra, ver os documentos e
  * ser avisado. É o que o portal faz de fato — promessa a mais aqui vira
@@ -27,17 +32,17 @@ export const dynamic = "force-dynamic";
  */
 const SELOS = [
   {
-    icone: "3dicons-rocket-dynamic-color.png",
+    Icone: IconeObra,
     titulo: "Acompanhamento",
     apoio: "A obra passo a passo",
   },
   {
-    icone: "3dicons-folder-dynamic-color.png",
+    Icone: IconeTransparencia,
     titulo: "Transparência",
     apoio: "Contratos e relatórios",
   },
   {
-    icone: "3dicons-bell-dynamic-color.png",
+    Icone: IconeSino,
     titulo: "Avisos",
     apoio: "A cada etapa que avança",
   },
@@ -57,13 +62,16 @@ function Selo({
       // borda escura em vez de elevacao.
       className={`flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 shadow-[0_4px_14px_-6px_rgb(0_20_73_/_0.3)] ring-1 ring-tinta/10 sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2 ${className}`}
     >
-      <Image
-        src={`/icons/${selo.icone}`}
-        alt=""
-        width={32}
-        height={32}
-        className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
-      />
+      {/* O icone de traco numa bolinha marinho clara, a mesma linguagem das
+          pastilhas de dentro do app. Eram icones 3D — foguete, pasta, sino —,
+          e eles sairam do app inteiro: quem entra pela porta ve o mesmo
+          desenho que vai encontrar la dentro. */}
+      <span
+        aria-hidden
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-marinho/[0.07] text-marinho sm:h-8 sm:w-8"
+      >
+        <selo.Icone className="h-4 w-4" />
+      </span>
       <span className="text-left">
         <span className="block text-[0.6875rem] font-semibold text-tinta sm:text-xs">
           {selo.titulo}
@@ -78,18 +86,21 @@ function Selo({
   );
 }
 
-/* Onde cada pastilha flutua em volta da foto: duas na esquerda e uma na
+/* Onde cada pastilha fica em volta da foto: duas na esquerda e uma na
    direita, em alturas alternadas, para elas emoldurarem o aparelho em vez de
    enfileirar. Longe do centro, onde fica a tela do celular — o que ela mostra é
    o assunto, e pastilha por cima dela vira tapume.
 
-   Atrasos *e* duracoes diferentes: so o atraso nao basta — com o mesmo periodo
-   as tres voltam a se encontrar depois de algumas idas e vindas, e o conjunto
-   pulsa em bloco. Com periodos primos entre si elas nunca sincronizam. */
+   Paradas, e nao mais flutuando (`animate-flutuar`). Elas subiam, desciam e
+   tombavam um grau sem parar: um laco de enfeite, sem funcao, rodando ao lado
+   do texto e sem botao de pausa — o que as diretrizes de acessibilidade pedem
+   para movimento automatico de mais de 5 segundos — e com a inclinacao que a
+   linguagem de movimento da casa nao usa. Paradas, elas continuam emoldurando
+   o aparelho; quem le a capa le sem nada se mexendo ao lado. */
 const POSICOES_NA_FOTO = [
-  "top-4 -left-6 lg:top-16 lg:left-0 [animation-delay:0ms] [animation-duration:3s]",
-  "top-32 -right-5 lg:top-44 lg:right-2 [animation-delay:600ms] [animation-duration:3.7s]",
-  "bottom-10 -left-4 lg:bottom-28 lg:left-2 [animation-delay:1200ms] [animation-duration:4.3s]",
+  "top-4 -left-6 lg:top-16 lg:left-0",
+  "top-32 -right-5 lg:top-44 lg:right-2",
+  "bottom-10 -left-4 lg:bottom-28 lg:left-2",
 ];
 
 /**
@@ -140,7 +151,7 @@ function FotoDoApp() {
         <Selo
           key={selo.titulo}
           selo={selo}
-          className={`absolute animate-flutuar ${POSICOES_NA_FOTO[i]}`}
+          className={`absolute ${POSICOES_NA_FOTO[i]}`}
         />
       ))}
     </div>
@@ -328,9 +339,12 @@ export default async function LoginPage({
                * foto para fora da tela. Quem le no celular decide pela promessa
                * e pelo botao — o detalhe espera do outro lado.
                */}
+              {/* A marca com `translate="no"`, para o tradutor automatico do
+                  navegador nao tentar traduzir o nome. */}
               <p className="mt-8 hidden max-w-xl text-lg leading-relaxed text-white/70 lg:mt-10 lg:block">
-                O Amaan Invest reúne num só lugar tudo sobre o seu investimento
-                e o andamento da incorporação: os contratos e relatórios
+                O <span translate="no">Amaan Invest</span> reúne num só lugar
+                tudo sobre o seu investimento e o andamento da incorporação: os
+                contratos e relatórios
                 conforme são disponibilizados, a evolução de cada etapa da obra,
                 as imagens mais recentes e quanto o seu dinheiro rendeu até
                 aqui.

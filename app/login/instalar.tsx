@@ -112,8 +112,15 @@ function lerPlataforma(): Plataforma {
   return ehIOS ? "ios" : "comum";
 }
 
+/*
+ * O par do "Acessar conta", em contorno, e com a mesma mao: a `toque` de todo
+ * botao (sobe 1px, afunda 1px e 98,5% no press), um tom de branco a mais no
+ * hover e outro no press — a cor é o que responde para quem pediu menos
+ * movimento. Ja crescia 3% no hover, como o vizinho; ver o porque em
+ * `BotaoEntrar`, que tambem explica o `outline` branco no lugar do `ring`.
+ */
 const CLASSE_BOTAO =
-  "flex w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 ease-[var(--ease-suave)] hover:scale-[1.03] hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-tinta active:scale-[0.98] active:brightness-90 disabled:pointer-events-none disabled:opacity-60 lg:w-auto";
+  "toque flex w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:bg-white/20 disabled:pointer-events-none disabled:opacity-60 lg:w-auto";
 
 export function BotaoInstalar() {
   const plataforma = useSyncExternalStore(
@@ -205,7 +212,15 @@ export function BotaoInstalar() {
         className={CLASSE_BOTAO}
       >
         <IconeBaixar className="h-4 w-4 shrink-0" />
-        {instalando ? "Instalando…" : "Baixar Amaan Invest"}
+        {/* A marca com `translate="no"`, para o tradutor automatico do
+            navegador nao tentar traduzir o nome. */}
+        {instalando ? (
+          "Instalando…"
+        ) : (
+          <span>
+            Baixar <span translate="no">Amaan Invest</span>
+          </span>
+        )}
       </button>
 
       {mostrarPassos &&
@@ -213,7 +228,7 @@ export function BotaoInstalar() {
           <div className="animate-aparecer max-w-sm rounded-xl bg-white/15 px-4 py-4 text-sm text-white ring-1 ring-white/25">
             <p className="font-semibold">No iPhone ou iPad</p>
             <p className="mt-0.5 text-xs text-white/60">
-              São quatro toques. O que fazer está circulado em cada tela.
+              São 4 toques. O que fazer está circulado em cada tela.
             </p>
 
             <ol className="mt-4 space-y-4">

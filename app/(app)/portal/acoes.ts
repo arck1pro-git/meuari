@@ -3,6 +3,36 @@
 import { exigirSessao } from "@/lib/auth";
 import { consultar } from "@/lib/db";
 import { marcarTudoComoLido } from "@/lib/portal/notificacoes";
+import {
+  anotarTelaDaRetrospectiva,
+  gravarAberturaDaRetrospectiva,
+} from "@/lib/portal/retrospectivas";
+
+/**
+ * A retrospectiva do ano abriu: grava a abertura e devolve o id, que o
+ * componente usa para anotar cada tela nova. As duas sao de registro e nao
+ * lancam por falha de gravacao — ver `lib/portal/retrospectivas.ts`.
+ *
+ * Acao, e nao a rota da telemetria de tela, pelo motivo do simulador: nao ha
+ * `sendBeacon` aqui, a pessoa esta com a animacao aberta, e a acao confere a
+ * sessao como todas as outras.
+ */
+export async function registrarAberturaDaRetrospectiva(dados: {
+  ano: number;
+  telas: number;
+}): Promise<{ id: string | null }> {
+  const sessao = await exigirSessao("/portal");
+  return { id: await gravarAberturaDaRetrospectiva(sessao, dados) };
+}
+
+/** A pessoa chegou a mais uma tela da retrospectiva. */
+export async function registrarTelaDaRetrospectiva(
+  id: string,
+  chave: string,
+): Promise<void> {
+  const sessao = await exigirSessao("/portal");
+  await anotarTelaDaRetrospectiva(sessao, { id, chave });
+}
 
 /** Chamada quando a caixa do sino é aberta. */
 export async function marcarNotificacoesComoLidas(): Promise<void> {

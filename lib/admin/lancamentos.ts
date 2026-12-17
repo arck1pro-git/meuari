@@ -1,5 +1,6 @@
 import "server-only";
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import { dataDeReferencia, type DataISO } from "@/lib/portal/dados";
 import {
   dataDoCredito,
@@ -65,6 +66,7 @@ async function aportesDosContratos(): Promise<AporteDoContrato[]> {
        join usuarios u        on u.id = c.usuario_id
        join empreendimentos e on e.id = c.empreendimento_id
       where c.modalidade = 'mensal'
+        and ${semDemonstracao("c.usuario_id")}
 
       union all
 
@@ -80,6 +82,7 @@ async function aportesDosContratos(): Promise<AporteDoContrato[]> {
        join usuarios u        on u.id = c.usuario_id
        join empreendimentos e on e.id = c.empreendimento_id
       where c.modalidade = 'mensal'
+        and ${semDemonstracao("c.usuario_id")}
 
       order by investidor, empreendimento, data`,
   );
@@ -200,7 +203,7 @@ export async function pendentesDoCiclo(): Promise<{
        from contratos c
        join usuarios u on u.id = c.usuario_id
       where c.modalidade = 'mensal'
-        and u.tipo = 'investidor'
+        and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
         and not exists (
               select 1 from recebimentos r
                where r.contrato_id = c.id and r.data = $1

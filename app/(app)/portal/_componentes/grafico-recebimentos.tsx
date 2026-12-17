@@ -24,8 +24,13 @@ import { marcasDoEixo, topoLimpo } from "./escala";
 const PALETA = {
   claro: {
     barra: "#012677", // marinho
-    grade: "#ededed",
-    rotulo: "#737373",
+    // Grade fria e quase invisivel, rotulo num cinza-azulado: o grafico é dado
+    // sobre superficie calma, e o eixo nao deve pesar mais que as barras.
+    // `#6b7280`, e nao o `#7c8494` de antes: aquele dava 3,8:1 sobre branco, e
+    // o rotulo tem 12px — texto pequeno pede 4,5:1. Este dá 4,8:1 e continua
+    // no mesmo cinza puxado para o azul.
+    grade: "#e9edf4",
+    rotulo: "#6b7280",
   },
   escuro: {
     barra: "#ffffff",
@@ -53,7 +58,9 @@ const ALTURA = 220;
  * igual no celular — la ela so era menos obvia porque o grafico é mais
  * estreito e as barras, mais baixas.
  */
-const MARGEM = { topo: 22, direita: 4, base: 28, esquerda: 64 };
+// 72, e nao 64: "R$ 10.000" em 12px passa de 60px, e com a calha de 64 o "R"
+// nascia fora do desenho — a tela mostrava "l$ 10.000".
+const MARGEM = { topo: 22, direita: 4, base: 28, esquerda: 72 };
 
 /** `2025-09` -> `2025`. */
 const anoDe = (competencia: string) => competencia.slice(0, 4);
@@ -151,11 +158,18 @@ export function GraficoRecebimentos({
 
   return (
     <div ref={container} className="relative">
+      {/*
+       * `touch-pan-y`, e nao `touch-none`: o grafico ocupa quase a largura do
+       * celular e 220px de altura, e com `none` o dedo que comecava a rolar a
+       * tela em cima dele nao rolava nada. Assim o arrasto na vertical rola a
+       * pagina (e o `pointercancel` apaga o balao), e o arrasto na horizontal
+       * continua percorrendo os meses.
+       */}
       <svg
         viewBox={`0 0 ${largura} ${ALTURA}`}
         width="100%"
         height={ALTURA}
-        className={`block touch-none rounded-lg focus:outline-none focus-visible:ring-2 ${
+        className={`block touch-pan-y rounded-lg focus:outline-none focus-visible:ring-2 ${
           tom === "escuro"
             ? "focus-visible:ring-white"
             : "focus-visible:ring-azul focus-visible:ring-offset-2"
@@ -165,7 +179,7 @@ export function GraficoRecebimentos({
           pagamentos[0].competencia,
         )} a ${formatarCompetencia(
           ultimo.competencia,
-        )}. Ultimo credito de ${formatarMoeda(
+        )}. Último crédito de ${formatarMoeda(
           ultimo.valor,
         )}. Use as setas para percorrer os meses.`}
         tabIndex={0}
@@ -220,7 +234,7 @@ export function GraficoRecebimentos({
             y={barra.topoY}
             width={barra.largura}
             height={barra.altura}
-            rx={2}
+            rx={3}
             // O mes corrente em ouro: ele diz onde a pessoa esta na linha do
             // tempo. O resto é uma cor só — cada barra é um credito, e nao ha
             // dois tipos de credito para distinguir.
@@ -249,7 +263,7 @@ export function GraficoRecebimentos({
 
       {destacado && (
         <div
-          className="pointer-events-none absolute top-0 z-10 w-max max-w-[13rem] -translate-x-1/2 rounded-xl border border-tinta/12 bg-white px-3 py-2 shadow-lg"
+          className="pointer-events-none absolute top-0 z-10 w-max max-w-[13rem] -translate-x-1/2 rounded-2xl border border-tinta/[0.08] bg-white px-3.5 py-2.5 shadow-[0_16px_40px_-16px_rgba(0,20,73,0.35)]"
           style={{
             left: `clamp(5.5rem, ${(destacado.centro / largura) * 100}%, calc(100% - 5.5rem))`,
           }}

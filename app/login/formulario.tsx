@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useId } from "react";
+import { CampoSenha } from "../_componentes/campo-senha";
 import { entrar } from "./acoes";
 
 /*
@@ -10,10 +11,12 @@ import { entrar } from "./acoes";
  * input por conta propria — branco ja é o destino dele.
  *
  * O foco é o azul da marca, o mesmo do resto do app, e nao o anel branco de
- * antes, que so fazia sentido contra o azul do cartao escuro.
+ * antes, que so fazia sentido contra o azul do cartao escuro: a borda na cor
+ * de acao e um anel suave de 3px, em 140ms — o tempo de campo da casa, igual
+ * ao da troca de senha no perfil.
  */
 const CLASSE_CAMPO =
-  "mt-1.5 w-full rounded-xl border border-tinta/15 bg-white px-3.5 py-2.5 text-sm text-tinta transition-colors duration-200 placeholder:text-neutral-400 hover:border-tinta/25 focus:outline-none focus-visible:border-azul focus-visible:ring-2 focus-visible:ring-azul/25";
+  "mt-1.5 w-full rounded-xl border border-tinta/15 bg-white px-3.5 py-2.5 text-sm text-tinta transition-[color,background-color,border-color,box-shadow] duration-[140ms] ease-ui placeholder:text-neutral-400 hover:border-tinta/25 focus:outline-none focus-visible:border-azul focus-visible:ring-[3px] focus-visible:ring-azul/25";
 
 /* O rotulo em maiusculas miudas: com o cartao claro, `text-xs` em cinza ficava
    perto demais do texto de apoio logo acima. O espacejamento é o que separa
@@ -25,6 +28,22 @@ export function FormularioLogin({ proximo }: { proximo?: string }) {
   // `useActionState` devolve o que a acao retorna — sem estado proprio nem
   // `fetch` na mao. Quando da certo, a acao redireciona e nada volta.
   const [estado, acao, enviando] = useActionState(entrar, null);
+  const idSenha = useId();
+
+  /*
+   * Depois de um erro, o foco volta para a senha. O React limpa o formulario
+   * quando a acao termina, e o e-mail volta preenchido (ver `EstadoDoLogin`):
+   * o que falta redigitar é a senha, e o cursor ja espera nela.
+   *
+   * So com ponteiro fino. No celular, focar o campo abre o teclado, e o
+   * teclado cobre justamente o aviso de erro logo abaixo — a pessoa teria de
+   * adivinhar por que voltou.
+   */
+  useEffect(() => {
+    if (!estado?.erro) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    document.getElementById(idSenha)?.focus();
+  }, [estado, idSenha]);
 
   return (
     <form action={acao} className="mt-6 space-y-4">
@@ -54,16 +73,22 @@ export function FormularioLogin({ proximo }: { proximo?: string }) {
         />
       </label>
 
-      <label className="block">
-        <span className={CLASSE_ROTULO}>Senha</span>
-        <input
+      {/* O rotulo aponta para o campo por `htmlFor`, e nao o embrulha: o nome
+          de um campo embrulhado sai de tudo que o rotulo contem, e aqui isso
+          inclui o botao do olho — o leitor de tela dizia "Senha Mostrar
+          senha". O do e-mail pode embrulhar, porque nao tem botao dentro. */}
+      <div>
+        <label htmlFor={idSenha} className={CLASSE_ROTULO}>
+          Senha
+        </label>
+        <CampoSenha
+          id={idSenha}
           name="senha"
-          type="password"
           required
           autoComplete="current-password"
-          className={CLASSE_CAMPO}
+          className={CLASSE_CAMPO.replace("mt-1.5 ", "")}
         />
-      </label>
+      </div>
 
       {estado?.erro && (
         /* Fundo vermelho palido e contorno da mesma familia: sobre o cartao
@@ -77,13 +102,17 @@ export function FormularioLogin({ proximo }: { proximo?: string }) {
         </p>
       )}
 
-      {/* O botao segue o CTA do simulador: marinho que vira azul, sombra na cor
-          e um recuo de 1,5% no toque. É a acao principal da tela e a unica
-          area cheia dela — por isso pesa mais que os campos. */}
+      {/* Marinho que vira azul, com a sombra na cor parada embaixo. É a acao
+          principal da tela e a unica area cheia dela — por isso pesa mais que
+          os campos.
+
+          O movimento é a `toque` de todo botao (sobe 1px, afunda 1px e 98,5%
+          no press). A sombra azul que crescia no hover saiu: era brilho sob
+          o cursor, e a `toque` nao anima sombra — ela pularia de uma vez. */}
       <button
         type="submit"
         disabled={enviando}
-        className="mt-6 flex w-full items-center justify-center rounded-xl bg-marinho px-5 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,20,73,0.6)] transition-all duration-200 ease-[var(--ease-suave)] hover:bg-azul hover:shadow-[0_14px_34px_-10px_rgba(0,91,197,0.5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 active:scale-[0.985] disabled:opacity-60 disabled:shadow-none"
+        className="toque mt-6 flex w-full items-center justify-center rounded-xl bg-marinho px-5 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,20,73,0.6)] hover:bg-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 disabled:opacity-60 disabled:shadow-none"
       >
         {enviando ? "Entrando…" : "Entrar"}
       </button>

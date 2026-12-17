@@ -116,3 +116,74 @@ export function Indicador({
     </div>
   );
 }
+
+/**
+ * Rotulo, numero e uma barra proporcional ao maior da lista.
+ *
+ * Barra e nao rosca: sao listas curtas em que o que interessa é a ordem e a
+ * distancia entre o primeiro e o resto. Uma rosca de tres fatias obriga a
+ * comparar angulos para dizer qual é maior; a barra ja diz.
+ *
+ * A proporcao é contra **o maior item**, e nao contra o total: com o total, uma
+ * lista bem distribuida vira cinco tocos curtos e nao se le nada.
+ *
+ * Veio da tela de Acessos quando a de Simulacoes passou a precisar da mesma —
+ * o caminho que `Bloco` e `Indicador` ja tinham feito.
+ */
+export function LinhaComBarra({
+  rotulo,
+  valor,
+  apoio,
+  proporcao,
+}: {
+  rotulo: string;
+  valor: number;
+  apoio: string;
+  proporcao: number;
+}) {
+  return (
+    <div className="py-2.5">
+      <div className="flex items-baseline justify-between gap-4">
+        <dt className="min-w-0 truncate text-xs text-neutral-600">
+          <span className="font-semibold text-tinta">{rotulo}</span>
+          <span className="ml-1.5 text-neutral-400">· {apoio}</span>
+        </dt>
+        <dd className="shrink-0 text-sm font-bold tabular-nums text-tinta">
+          {valor}
+        </dd>
+      </div>
+
+      <div
+        aria-hidden
+        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100"
+      >
+        <div
+          className="h-full rounded-full bg-marinho"
+          // `Math.max` com um fio: proporcao muito baixa desenharia uma barra de
+          // largura zero, que lê como ausencia em vez de "pouco".
+          style={{ width: `${Math.max(2, proporcao * 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** O cabecalho de coluna das tabelas de leitura: miudo, cinza, caixa alta. */
+export function Cabeca({
+  children,
+  numero,
+}: {
+  children: React.ReactNode;
+  numero?: boolean;
+}) {
+  return (
+    <th
+      scope="col"
+      className={`pb-2 text-[0.6875rem] font-semibold tracking-wider text-neutral-400 uppercase ${
+        numero ? "text-right" : "text-left"
+      }`}
+    >
+      {children}
+    </th>
+  );
+}

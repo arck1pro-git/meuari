@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  IconeCarregando,
+  IconeDocumentoPronto,
+  IconeEnviar,
+} from "@/app/(app)/portal/_componentes/icones";
 import { acaoAssinarUpload } from "../../acoes";
 import { paraWebp } from "./webp";
 
@@ -277,11 +282,11 @@ export function CampoArquivo({
           }`}
         >
           {ocupado ? (
-            <Girando />
+            <IconeCarregando className="h-4 w-4 animate-spin" />
           ) : caminho && estado !== "erro" ? (
-            <IconeDocumentoPronto />
+            <IconeDocumentoPronto className="h-4.5 w-4.5" />
           ) : (
-            <IconeEnviar />
+            <IconeEnviar className="h-4.5 w-4.5" />
           )}
         </span>
 
@@ -340,37 +345,5 @@ export function CampoArquivo({
         )
       )}
     </div>
-  );
-}
-
-/** O mesmo circulo do `BotaoEnviar`, no tamanho do icone da area. */
-function Girando() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden className="h-4 w-4 animate-spin" fill="none">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="2" opacity="0.25" />
-      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Nuvem com seta: ainda nao ha arquivo. */
-function IconeEnviar() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 15V5" />
-      <path d="m8 9 4-4 4 4" />
-      <path d="M5 15v2.5A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15" />
-    </svg>
-  );
-}
-
-/** Folha com o visto: o arquivo esta guardado. */
-function IconeDocumentoPronto() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z" />
-      <path d="M14 3.5v4h4" />
-      <path d="m9.5 14 1.8 1.8 3.4-3.6" />
-    </svg>
   );
 }

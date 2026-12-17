@@ -1,5 +1,6 @@
 import "server-only";
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import type { DataISO } from "@/lib/portal/dados";
 import {
   competenciaDe,
@@ -81,7 +82,7 @@ export async function pagamentosMensais(
               c.prazo_meses as "prazoMeses"
          from contratos c
          join usuarios u on u.id = c.usuario_id
-        where c.modalidade = 'mensal' and u.tipo = 'investidor'
+        where c.modalidade = 'mensal' and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
         order by c.data`,
     ),
 
@@ -98,7 +99,7 @@ export async function pagamentosMensais(
               c.taxa::float8  as "taxaMensal"
          from contratos c
          join usuarios u on u.id = c.usuario_id
-        where c.modalidade = 'mensal' and u.tipo = 'investidor'
+        where c.modalidade = 'mensal' and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
 
         union all
 
@@ -109,7 +110,7 @@ export async function pagamentosMensais(
          from aditivos a
          join contratos c on c.id = a.contrato_id
          join usuarios u  on u.id = c.usuario_id
-        where c.modalidade = 'mensal' and u.tipo = 'investidor'
+        where c.modalidade = 'mensal' and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
 
         order by data`,
     ),
@@ -127,7 +128,7 @@ export async function pagamentosMensais(
          join contratos c on c.id = r.contrato_id
          join usuarios u  on u.id = c.usuario_id
         where c.modalidade = 'mensal' and r.data <= $1
-          and u.tipo = 'investidor'
+          and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
         group by 1, 2`,
       [referencia],
     ),

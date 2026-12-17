@@ -1,17 +1,25 @@
 import type { ItemDoHistorico } from "@/lib/portal/calculo";
 import {
-  formatarData,
+  formatarDataCurta,
   formatarMoeda,
   formatarPercentual,
 } from "@/lib/portal/formato";
-import { IconeTransparencia } from "./icones";
+import { IconeInvestimento, IconeTransparencia } from "./icones";
 import { Cartao } from "./ui";
 
 /*
- * A mesma pilha de cartoes em dois lugares: o recorte no /portal, com os
- * ultimos aportes, e a tela cheia em /portal/historico. Sem "use client" — o
- * modulo nao tem estado nem evento, entao ele acompanha quem o importa: vira
- * cliente dentro da aba, e fica no servidor na pagina.
+ * Os aportes, em forma de extrato: um cartao só, uma linha por aporte.
+ *
+ * A mesma lista em dois lugares: o recorte no /portal, com os ultimos aportes,
+ * e a tela cheia em /portal/historico. Sem "use client" — o modulo nao tem
+ * estado nem evento, entao ele acompanha quem o importa: vira cliente dentro da
+ * aba, e fica no servidor na pagina.
+ *
+ * Em linhas, cada aporte é lido numa passada — o que, de quando, de onde,
+ * quanto —, que é como se le extrato de banco desde sempre. A pastilha da
+ * esquerda é a mesma dos outros cartoes do app (fundo de 4%, traco em
+ * marinho), e nao mais um disco verde: a cor do dinheiro que entrou mora no
+ * valor, que é onde ela diz alguma coisa.
  */
 export function ListaHistorico({ itens }: { itens: ItemDoHistorico[] }) {
   if (itens.length === 0) {
@@ -23,101 +31,95 @@ export function ListaHistorico({ itens }: { itens: ItemDoHistorico[] }) {
   }
 
   return (
-    /* Um cartao por aporte. A lista continua sendo lista para quem le por
-       audio — a mudanca é de forma, nao de semantica. */
-    <ol className="escalonar space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+    /* Lista ordenada para quem le por audio: a ordem é a do tempo. */
+    <ol className="superficie escalonar divide-y divide-tinta/[0.05] overflow-hidden rounded-3xl md:rounded-[20px]">
+      {/* A linha nao muda no hover: ela nao é link, e um fundo que acende sob
+          o ponteiro promete um clique que nao leva a lugar nenhum. Quem
+          responde é o unico controle dela, o do contrato. */}
       {itens.map(({ aporte, taxaAnterior }) => (
-        <li key={aporte.id}>
-          <Cartao>
-            <div className="flex items-baseline justify-between gap-4">
-              {/* O verde da marca: o mesmo ciano do cartao de participacao,
-                  puxado para o verde e escurecido o bastante para ler. */}
-              <p className="text-lg font-bold tabular-nums text-verde">
-                {formatarMoeda(aporte.valor)}
-              </p>
-              {/* `dateTime` carrega o ISO: com a data em numeros, `10/03` é
-                  ambiguo entre dia e mes para quem le por maquina. */}
-              <time
-                dateTime={aporte.data}
-                className="shrink-0 text-xs text-neutral-500 tabular-nums"
-              >
-                {formatarData(aporte.data)}
-              </time>
-            </div>
+        <li
+          key={aporte.id}
+          className="flex items-center gap-3.5 px-4 py-4 sm:gap-4 sm:px-6"
+        >
+          <span
+            aria-hidden
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tinta/[0.04] text-marinho ring-1 ring-inset ring-tinta/[0.06]"
+          >
+            <IconeInvestimento className="h-[1.125rem] w-[1.125rem]" />
+          </span>
 
-            {/* Linha de contexto, nao de leitura: quem já viu o valor e a data
-                so precisa dela de relance. Menor que o resto do cartao. */}
-            <p className="mt-1 text-xs text-neutral-500">
-              {aporte.tipo} · {aporte.empreendimentoNome}
+          {/* A esquerda o que e quando; a direita quanto e a que taxa. A data
+              sob o nome é a leitura de extrato de banco, e assim a linha de
+              baixo da esquerda pode cortar o nome da obra sem levar junto um
+              numero. */}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-tinta">
+              {aporte.tipo}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-neutral-500">
+              {/* `dateTime` carrega o ISO; na tela, "28 mai 2026" — o mes por
+                  extenso nao deixa `05/08` em duvida entre maio e agosto. */}
+              <time dateTime={aporte.data} className="tabular-nums">
+                {formatarDataCurta(aporte.data)}
+              </time>{" "}
+              · {aporte.empreendimentoNome}
             </p>
 
-            {/* Mesma divisao do cartao de saldo: dado a esquerda, atalho a
-                direita. O `min-h` segura a linha quando falta o atalho, para a
-                participacao nao mudar de altura. */}
-            <div className="mt-4 flex min-h-8 items-center justify-between gap-3">
-              {/* A participacao e a troca de taxa sao a mesma lista: uma diz
-                  quanto vale hoje, a outra de onde veio. Separadas, a segunda
-                  parecia comentario solto no pé do cartao.
-
-                  Cada item em pilula, e nao mais em bullet de disco. Em cinza
-                  claro, e nao no ciano da Etiqueta do cartao de saldo: aqui sao
-                  varios cartoes numa pilha, e a cor de destaque repetida em
-                  todos eles deixava de destacar qualquer coisa. O fundo e a
-                  borda saem da `tinta`, como as bordas dos cartoes. */}
-              <ul className="flex flex-wrap items-center gap-1.5">
-                <li className="rounded-xl border border-tinta/12 bg-tinta/[0.04] px-2.5 py-1 text-xs text-neutral-600">
-                  Participacao{" "}
-                  <span className="font-semibold tabular-nums text-black">
-                    {formatarPercentual(aporte.taxaMensal)} ao mês
-                  </span>
-                </li>
-
-                {taxaAnterior !== undefined && (
-                  <li className="rounded-xl border border-tinta/12 bg-tinta/[0.04] px-2.5 py-1 text-xs text-neutral-600">
-                    <span className="tabular-nums">
-                      {formatarPercentual(taxaAnterior)}
-                    </span>
-                    <span aria-hidden className="mx-1.5 text-neutral-400">
-                      →
-                    </span>
-                    <span className="sr-only">passou para </span>
-                    <span className="font-semibold tabular-nums text-black">
-                      {formatarPercentual(aporte.taxaMensal)}
-                    </span>
-                  </li>
-                )}
-              </ul>
-
-              {/* Empilhados: o contrato em cima, o foguinho embaixo. Antes o
-                  atalho era a palavra "Contrato" ao lado do fogo, e a linha
-                  ficava com tres coisas disputando a mesma altura. */}
-              <span className="flex shrink-0 flex-col items-center gap-1.5">
-                {aporte.documento && (
-                  <a
-                    href={aporte.documento}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    // O nome fica no `sr-only`: sem texto visivel, o link
-                    // precisa de algum nome para quem le por audio, e "Contrato"
-                    // diz mais do que o arquivo em si.
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-marinho/8 text-marinho transition-colors duration-200 hover:bg-marinho/15 hover:text-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
-                  >
-                    <IconeTransparencia className="h-4.5 w-4.5" />
-                    <span className="sr-only">Contrato</span>
-                  </a>
-                )}
-
-                {/* Enfeite, na cor do valor. `aria-hidden` porque o cifrao ja
-                    esta escrito no proprio numero, logo acima. */}
-                <span
-                  aria-hidden
-                  className="flex h-8 w-8 shrink-0 items-center justify-center text-2xl font-bold text-verde"
-                >
-                  $
+            {/* A troca de participacao que este aporte trouxe. Em ouro claro,
+                porque é a unica noticia da linha — o resto se repete em toda
+                a lista. */}
+            {taxaAnterior !== undefined && (
+              <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-ouro/15 px-2 py-0.5 text-[0.6875rem] text-tinta ring-1 ring-ouro/30">
+                Participação
+                <span className="tabular-nums">
+                  {formatarPercentual(taxaAnterior)}
                 </span>
-              </span>
-            </div>
-          </Cartao>
+                <span aria-hidden className="text-neutral-500">
+                  →
+                </span>
+                <span className="sr-only">passou para</span>
+                <span className="font-semibold tabular-nums">
+                  {formatarPercentual(aporte.taxaMensal)}
+                </span>
+              </p>
+            )}
+          </div>
+
+          <div className="shrink-0 text-right">
+            {/* `emerald-700`, e nao o `verde` da marca: em 14px o verde da
+                marca fica abaixo do contraste minimo de texto pequeno, e este
+                passa com folga mantendo a mesma familia. */}
+            <p className="valor-sensivel text-sm font-semibold tabular-nums text-emerald-700">
+              +{formatarMoeda(aporte.valor)}
+            </p>
+            {/* A participacao deste aporte, curta: "a.m." cabe embaixo do valor
+                sem disputar largura com ele. `neutral-500`, e nao 400: em 11px
+                o 400 dá 2,5:1 sobre branco, e texto pequeno pede 4,5:1. */}
+            <p className="mt-0.5 text-[0.6875rem] text-neutral-500 tabular-nums">
+              {formatarPercentual(aporte.taxaMensal)}{" "}
+              <abbr title="ao mês" className="no-underline">
+                a.m.
+              </abbr>
+            </p>
+          </div>
+
+          {/* O contrato, quando ha. Com o nome no `sr-only`: sem texto
+              visivel, o link precisa de algum nome para quem le por audio — o
+              mesmo "Ver contrato" do `title`, verbo e objeto. Redondo e com o
+              alvo esticado a 44px, como os outros botoes de icone; o icone em
+              `neutral-500` passa dos 3:1 que o 400 nao alcanca. */}
+          {aporte.documento && (
+            <a
+              href={aporte.documento}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Ver contrato"
+              className="toque alvo-de-toque relative -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-tinta/5 hover:text-marinho focus:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            >
+              <IconeTransparencia className="h-4.5 w-4.5" />
+              <span className="sr-only">Ver contrato</span>
+            </a>
+          )}
         </li>
       ))}
     </ol>

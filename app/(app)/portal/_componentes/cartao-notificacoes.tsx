@@ -1,7 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useSyncExternalStore } from "react";
+import { DIA_DO_CREDITO } from "@/lib/portal/recebimentos";
+import { IconeSino } from "./icones";
+import { PastilhaDeIcone } from "./ui";
 import { usePush } from "./usar-push";
 
 /**
@@ -69,48 +71,53 @@ export function CartaoDeNotificacoes() {
 
   return (
     /*
-     * `fixed` — logo abaixo do cabecalho no celular, no alto a direita no
-     * desktop.
+     * `fixed` — logo abaixo do cabecalho, de borda a borda no celular e numa
+     * caixa estreita a direita no desktop.
      *
-     * Os deslocamentos do topo saem da altura do cabecalho, que o proprio
-     * componente dele registra: 52px com `py-2`, 60px com `sm:py-3`. Mais meio
-     * rem de respiro. Sao literais, e nao uma variavel de CSS, porque ha um
+     * O deslocamento do topo sai da altura do cabecalho, que o proprio
+     * componente dele fixa em 64px (`h-16`), em todos os tamanhos. Mais 12px
+     * de respiro. É literal, e nao uma variavel de CSS, porque ha um
      * consumidor so — uma variavel lida num lugar unico seria a mesma
      * manutencao com um salto de arquivo no meio.
      *
-     * No `md` o cabecalho nao existe (`md:hidden`) e quem ocupa a esquerda é a
-     * coluna de 15rem: o cartao larga as ancoras laterais e vira uma caixa
-     * estreita no canto superior direito, longe dela.
+     * No desktop o cartao ficava em `top-6`, do tempo em que o cabecalho
+     * sumia no `md`. Ele nao some mais, e o cartao passava por cima dele.
      *
      * `z-40` acompanha o rodape e a coluna, ficando acima do conteudo. Nao sobe
      * mais que isso porque o cabecalho é `z-50`, e é dele o painel que desce do
      * sino — um convite para ligar avisos nao pode cobrir a caixa de avisos.
      */
+    /*
+     * `role="region"`: o `aria-label` numa `div` sem papel nao é lido por
+     * ninguem — o ARIA nao deixa dar nome a uma caixa generica. Como regiao,
+     * o convite entra na lista de marcos do leitor de tela com esse nome.
+     */
     <div
+      role="region"
       aria-label="Ativar notificações"
-      className="sombra-cartao fixed inset-x-4 top-[3.75rem] z-40 flex animate-surgir items-center gap-4 rounded-2xl md:rounded-lg border border-tinta/12 bg-white p-4 sm:inset-x-8 sm:top-[4.25rem] sm:p-5 md:inset-x-auto md:top-6 md:right-8 md:w-[26rem]"
+      className="sombra-cartao fixed inset-x-4 top-[4.75rem] z-40 flex animate-surgir items-start gap-4 rounded-2xl border border-tinta/[0.08] bg-white p-4 sm:inset-x-8 sm:p-5 md:inset-x-auto md:right-8 md:w-[26rem]"
     >
-      <Image
-        src="/icons/3dicons-bell-dynamic-color.png"
-        alt=""
-        width={96}
-        height={96}
-        className="h-12 w-12 shrink-0 animate-boiar drop-shadow-[0_6px_10px_rgba(0,20,73,0.2)]"
-      />
+      <PastilhaDeIcone>
+        <IconeSino />
+      </PastilhaDeIcone>
 
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-black">Ative os avisos</p>
+        <p className="text-sm font-semibold text-tinta">Ative os avisos</p>
+        {/* O dia sai da constante do credito, e nao de um 17 escrito aqui: se
+            o contrato mudar o dia, o convite muda junto. */}
         <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-          Avisamos quando o crédito do dia 17 cair e quando houver novidade nas
-          suas obras.
+          Avisamos quando o crédito do dia {DIA_DO_CREDITO} cair e quando houver
+          novidade nas suas obras.
         </p>
 
+        {/* O par de botoes do investidor, redondo e com o `toque`. Os dois tem
+            28px de altura, e o `alvo-de-toque` estica o toque a 44px. */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={ativar}
             disabled={estado === "ligando"}
-            className="rounded-lg bg-marinho px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 disabled:opacity-60"
+            className="toque alvo-de-toque relative rounded-full bg-marinho px-3 py-1.5 text-xs font-semibold text-white hover:bg-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 disabled:opacity-60"
           >
             {estado === "ligando" ? "Ativando…" : "Ativar notificações"}
           </button>
@@ -118,7 +125,7 @@ export function CartaoDeNotificacoes() {
           <button
             type="button"
             onClick={dispensar}
-            className="rounded-lg px-3 py-1.5 text-xs font-medium text-neutral-500 transition-colors duration-200 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            className="toque alvo-de-toque relative rounded-full px-3 py-1.5 text-xs font-medium text-neutral-500 hover:bg-tinta/5 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul"
           >
             Agora não
           </button>

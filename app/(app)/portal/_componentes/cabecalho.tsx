@@ -1,32 +1,118 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { Notificacao } from "@/lib/portal/notificacoes";
+import {
+  abrirAba,
+  cliqueSimples,
+  enderecoDaAba,
+  ID_DO_CARTAO_DO_USUARIO,
+  lerAba,
+} from "./abas";
+import { ID_DO_PAINEL } from "./ids";
 import { Sino } from "./sino";
 
+/** Sobre que chao o cabecalho esta. Decide a cor do texto, nunca o fundo. */
+export type TomDoCabecalho = "escuro" | "claro";
+
+/** O que ha atras da faixa neste instante da rolagem. */
+type Chao = "transparente" | "escuro" | "claro";
+
 /*
- * O cabecalho de todas as telas: quem entrou e o sino.
+ * O cabecalho de todas as telas de dentro: quem entrou, numa linha só, e o
+ * sino.
  *
- * **Vale tambem no desktop.** Ele era `md:hidden`, e a partir do `md` quem
- * carregava o nome era a barra lateral. Ela nao existe mais, entao a
- * identificacao de quem entrou passou a valer nos dois tamanhos, aqui.
+ * **Retrato e saudacao juntos, a esquerda.** "Boa tarde," pequeno em cima e o
+ * primeiro nome forte embaixo, colados num retrato cheio — o arranjo que todo
+ * app de banco ensinou.
  *
- * **Sem fila de secoes e sem saida.** As secoes ficariam de enfeite: no
- * desktop o /portal ja mostra as tres de uma vez, e no celular quem navega é
- * a barra do rodape. A saida mora no /perfil, junto do "sair de todos os
- * aparelhos" — e o retrato aqui do lado é o caminho para la.
+ * **Sem fundo, no repouso.** No topo da tela a faixa é transparente: o que
+ * aparece atras dela é a propria tela. No /portal é o painel escuro do saldo,
+ * que sobe ate o topo e a engole — os dois viram uma peca só, sem emenda; no
+ * /simulador é o fundo preto da tela inteira. Nas outras telas é o branco do
+ * chao. Por isso ela recebe o `tom`: sobre o escuro o texto corre em branco,
+ * sobre o claro corre em `tinta`. Quem decide é a `Moldura`, pela rota.
  *
- * O saldo saiu daqui — antes ele era assumido pelo cabecalho conforme a pessoa
- * rolava, com um `useEffect` medindo a cada quadro. Agora é assunto exclusivo do
- * cartao do /portal.
+ * **Sem fundo, tambem ao rolar.** `sticky`, a faixa segue fixa no topo
+ * enquanto o conteudo passa por baixo, e nunca ganha fundo — por pedido: o
+ * vidro desfocado que ela tinha ao rolar saiu. O que muda com a rolagem é o
+ * conteudo da faixa: a saudacao e o nome somem, e ficam só o retrato e o sino,
+ * dois botoes soltos sobre a tela. A cor deles acompanha o que esta atras —
+ * branca sobre o painel do saldo e no simulador, `tinta` sobre o branco —, e
+ * isso é lido da rolagem, nao de um sentinela no DOM: a faixa escura é achada
+ * pelo id a cada rolagem, e por isso o truque sobrevive a troca de rota e ao
+ * esqueleto de carregamento, que leva o mesmo id.
  *
- * Sem estado e sem rota lida, é Server Component.
+ * Cliente por causa disso — a saudacao, mesmo assim, chega pronta do layout
+ * (ver `saudacaoDoMomento`): a hora da chegada é a do servidor.
+ *
+ * **Só abaixo do `lg` (desde 14/12/2026, por pedido).** O desktop é outro
+ * desenho, e o topo dele é o `TopoDoDesktop`, na `Moldura`.
  */
 export function Cabecalho({
   nome,
+  saudacao,
   notificacoes,
+  tom,
 }: {
   nome: string;
+  /** "Bom dia", "Boa tarde" ou "Boa noite" — calculada no servidor. */
+  saudacao: string;
   notificacoes: Notificacao[];
+  tom: TomDoCabecalho;
 }) {
+  const [chao, setChao] = useState<Chao>("transparente");
+
+  /*
+   * O cartao do usuario abre o Perfil — a aba do /portal que nao tem atalho no
+   * painel. No /portal ele abre no lugar, como os atalhos, mantendo o filtro;
+   * nas outras telas é um link para o /portal ja com o Perfil aberto.
+   */
+  const rota = usePathname();
+  const params = useSearchParams();
+  const noPortal = rota === "/portal";
+  const perfilAberto = noPortal && lerAba(params.get("aba")) === "perfil";
+  const enderecoDoPerfil = noPortal
+    ? enderecoDaAba(params, "perfil")
+    : "/portal?aba=perfil";
+
+  useEffect(() => {
+    function medir() {
+      if (window.scrollY <= 4) {
+        setChao("transparente");
+        return;
+      }
+      // Em tela clara o chao é claro. Em tela de tom escuro, depende do que
+      // ha atras: no /portal é escuro enquanto o pé do painel do saldo ainda
+      // nao passou da faixa (64px), e claro dali em diante; numa tela escura
+      // inteira, sem painel — o simulador —, é escuro sempre.
+      if (tom === "claro") {
+        setChao("claro");
+        return;
+      }
+      const painel = document.getElementById(ID_DO_PAINEL);
+      setChao(
+        !painel || painel.getBoundingClientRect().bottom > 64
+          ? "escuro"
+          : "claro",
+      );
+    }
+
+    medir();
+    window.addEventListener("scroll", medir, { passive: true });
+    window.addEventListener("resize", medir);
+    return () => {
+      window.removeEventListener("scroll", medir);
+      window.removeEventListener("resize", medir);
+    };
+  }, [tom]);
+
+  // O texto é branco só enquanto ha escuro atras — no repouso do /portal, e no
+  // simulador inteiro. Passado o painel do saldo, e nas telas claras, é `tinta`.
+  const escuro = tom === "escuro" && chao !== "claro";
+
   const primeiroNome = nome.split(" ")[0];
   // `Array.from` e nao `[0]`: acento e emoji podem ocupar duas unidades, e o
   // corte no meio de um par sairia como caractere quebrado.
@@ -34,111 +120,86 @@ export function Cabecalho({
 
   return (
     // `sticky` e nao `fixed`: assim o header continua ocupando altura no fluxo
-    // e o conteudo abaixo nao precisa de padding de compensacao.
-    /*
-     * Cor chapada, e nao degrade.
-     *
-     * A faixa usava `degrade-cabecalho`, que vai de `#001449` a `#012677` na
-     * diagonal. Sobrou o tom escuro puro — o mesmo `tinta` que é o
-     * `theme_color` do manifesto, entao a barra do sistema no Android continua
-     * casando com o topo do app.
-     *
-     * **A classe do degrade nao foi tocada**: ela ainda veste o hero da obra, o
-     * retrato do /perfil e os cartoes do simulador. O que mudou foi so quem a
-     * usa aqui.
-     */
-    /*
-     * **No desktop a faixa é reta e chapada.** Sem canto arredondado e sem
-     * nenhuma das camadas de brilho — só `tinta`.
-     *
-     * O canto de baixo existe para o formato de aplicativo: num telefone a
-     * faixa é um bloco que termina, e o arredondado o separa do conteudo. Numa
-     * tela larga ela atravessa 1900px de ponta a ponta, e o mesmo raio de 16px
-     * vira um detalhe perdido nas duas extremidades — lê como falha de
-     * alinhamento, e nao como acabamento.
-     *
-     * Os brilhos seguem o mesmo raciocinio: no celular a faixa ocupa boa parte
-     * da tela e o movimento a torna viva; esticada num monitor ela é uma regua
-     * de 60px de altura, e um degrade passeando ali é ruido permanente no
-     * campo de visao de quem esta lendo numero logo abaixo. É a mesma razao
-     * que ja tirou o degrade da coluna do /admin.
-     */
-    <header className="sticky top-0 z-50 isolate animate-surgir rounded-b-2xl bg-tinta text-white md:rounded-b-none">
-      {/* Camadas decorativas: sem z-index proprio, ficam acima do fundo da
-          faixa e abaixo do conteudo, que sobe com `relative`. O
-          `overflow-hidden` fica nesta caixa, e nao no <header>: no header ele
-          tambem recortaria o painel que abre abaixo do sino.
-
-          `md:hidden` desliga as tres de uma vez — é o bloco inteiro que sai do
-          desktop, e nao cada brilho por sua conta. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-2xl md:hidden"
-      >
-        <div className="absolute inset-0 animate-deriva brilho-ciano" />
-        {/* O gemeo no canto oposto. Atraso proprio para os dois nao subirem e
-            descerem em bloco, o que leria como uma coisa só piscando. */}
-        <div className="absolute inset-0 animate-deriva brilho-ciano-canto [animation-delay:-8s]" />
-        <div className="absolute inset-y-0 left-0 w-1/4 animate-brilho bg-linear-to-r from-transparent via-white/25 to-transparent" />
-      </div>
-
+    // e o conteudo abaixo nao precisa de padding de compensacao — so o painel
+    // do /portal sobe por baixo dele, de proposito (ver `PainelDaCarteira`).
+    //
+    // `lg:hidden`: no desktop o topo é o `TopoDoDesktop`, na `Moldura`.
+    <header
+      className={`sticky top-0 z-50 animate-surgir bg-transparent transition-colors duration-300 lg:hidden ${
+        escuro ? "text-white" : "text-tinta"
+      }`}
+    >
       {/*
-       * A faixa tem 52px (`py-2`), 60px a partir do `sm` (`sm:py-3`) — o alvo de
-       * toque continua de sobra porque quem o recebe é o link inteiro, retrato e
-       * nome juntos, e nao o circulo sozinho.
+       * Altura fixa de 64px, e nao `py`: o cartao de notificacoes aparece logo
+       * abaixo desta faixa e conta com este numero, e o painel do saldo tambem
+       * — é o `pt` que ele devolve ao subir por baixo. Ver
+       * `CartaoDeNotificacoes` e `PainelDaCarteira`.
        *
-       * Largura inteira, sem o `mx-auto max-w-5xl` que prendia a faixa em 64rem.
-       * O /portal passou a ocupar a tela toda, e um cabecalho mais estreito que o
-       * conteudo deixaria o nome e o sino flutuando para dentro das bordas
-       * enquanto os cartoes iam ate elas.
-       *
-       * As telas que continuam com coluna centrada — historico, perfil — ficam
-       * com o cabecalho mais largo que o miolo. É o arranjo comum de app de
-       * largura cheia, e o `px` é o mesmo nos dois, entao as pontas se
-       * correspondem.
+       * O mesmo `px` do conteudo: o retrato e o sino se alinham com as bordas
+       * dos cartoes logo abaixo.
        */}
-      <div className="relative flex w-full items-center justify-between gap-4 px-5 py-2 sm:px-8 sm:py-3">
-        {/* A foto e o nome sao um alvo só, e nao dois: quem toca no retrato
-            espera o mesmo que quem toca no "Ver perfil" logo abaixo. */}
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-8">
+        {/*
+         * Retrato e nome sao um alvo só — o cartao do usuario —, que abre o
+         * Perfil, onde mora a saida. O nome acessivel é o que esta escrito; o
+         * retrato é `aria-hidden` porque a letra seria repeticao para quem
+         * ouve.
+         *
+         * Sobe ao topo ao abrir: o Perfil aparece abaixo do painel do saldo, e
+         * o cabecalho, fixo, pode estar sendo tocado do meio da pagina.
+         *
+         * `toque`, o gesto de todo botao: sobe 1px no hover, afunda no press.
+         */}
         <Link
-          href="/perfil"
-          className="group flex min-w-0 items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-marinho"
+          id={ID_DO_CARTAO_DO_USUARIO}
+          href={enderecoDoPerfil}
+          aria-current={perfilAberto ? "true" : undefined}
+          onClick={(evento) => {
+            if (!noPortal || !cliqueSimples(evento)) return;
+            evento.preventDefault();
+            abrirAba("perfil", { topo: true });
+          }}
+          className={`toque group -my-1 -ml-1 flex min-w-0 items-center gap-3 rounded-full py-1 pr-3 pl-1 focus:outline-none focus-visible:ring-2 ${
+            escuro
+              ? "hover:bg-white/[0.06] focus-visible:ring-white/70"
+              : "hover:bg-tinta/[0.04] focus-visible:ring-azul"
+          }`}
         >
-          {/* A inicial de quem entrou. `aria-hidden` porque o nome vem escrito
-              logo ao lado: para quem ouve a pagina, a letra seria repeticao. */}
+          {/* O retrato: um disco cheio com um anel fino em volta. Sobre o
+              escuro é branco — a peca de maior contraste da linha —, sobre o
+              claro é `tinta`. */}
           <span
             aria-hidden
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-marinho"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-semibold ring-1 transition-colors duration-300 ${
+              escuro
+                ? "bg-white text-tinta ring-white/30"
+                : "bg-tinta text-white ring-tinta/10"
+            }`}
           >
             {inicial}
           </span>
-
-          {/*
-           * O nome ganhou o peso e o "Olá" perdeu: quem identifica a conta é o
-           * nome, e a saudacao é so a moldura dele. O "Ver perfil" desceu de
-           * tamanho e de opacidade para ler como link secundario, que é o que
-           * ele é — a acao principal do cabecalho nunca foi essa.
-           */}
-          <span className="min-w-0">
-            <span className="block truncate text-[0.9375rem] leading-tight font-bold">
-              <span className="font-normal text-white/70">Olá, </span>
-              {primeiroNome}
+          {/* A saudacao some assim que a pagina rola: sem fundo na faixa,
+              texto solto por cima do conteudo seria texto sobre texto. O
+              retrato fica, e é ele o botao do perfil. */}
+          <span
+            className={`min-w-0 leading-tight transition-opacity duration-300 ${
+              chao === "transparente" ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <span
+              className={`block text-[0.6875rem] font-medium tracking-wide transition-colors duration-300 ${
+                escuro ? "text-white/55" : "text-neutral-500"
+              }`}
+            >
+              {saudacao},
             </span>
-            <span className="mt-0.5 block text-[0.6875rem] leading-tight font-medium text-white/60 underline-offset-2 transition-colors duration-200 group-hover:text-white/90 group-hover:underline">
-              Ver perfil
+            <span className="block truncate text-[0.9375rem] font-semibold tracking-tight">
+              {primeiroNome}
             </span>
           </span>
         </Link>
 
-        {/*
-         * Só o sino na ponta direita.
-         *
-         * A saida esteve aqui ao lado dele por uma versao, e saiu: sair é o
-         * oposto de um aviso, e ter os dois a um pixel de distancia convidava
-         * ao toque errado. Ela voltou a morar so no /perfil, alcancado pelo
-         * retrato deste mesmo cabecalho.
-         */}
-        <Sino notificacoes={notificacoes} />
+        <Sino notificacoes={notificacoes} tom={escuro ? "escuro" : "claro"} />
       </div>
     </header>
   );

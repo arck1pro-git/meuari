@@ -1,9 +1,11 @@
 import type { DataISO } from "./dados";
 
-const MESES = [
+/** Exportados para a retrospectiva do ano usar os mesmos nomes. */
+export const MESES = [
   "janeiro",
   "fevereiro",
-  "marco",
+  // Com cedilha: este nome sai na tela, no balao do grafico ("março de 2026").
+  "março",
   "abril",
   "maio",
   "junho",
@@ -15,7 +17,7 @@ const MESES = [
   "dezembro",
 ];
 
-const MESES_CURTOS = [
+export const MESES_CURTOS = [
   "jan",
   "fev",
   "mar",
@@ -67,7 +69,7 @@ export function formatarData(iso: DataISO): string {
   return `${dia}/${mes}/${ano}`;
 }
 
-/** `2025-03-10` -> `10 de marco de 2025`. */
+/** `2025-03-10` -> `10 de março de 2025`. */
 export function formatarDataExtensa(iso: DataISO): string {
   const [ano, mes, dia] = iso.split("-").map(Number);
   return `${dia} de ${MESES[mes - 1]} de ${ano}`;
@@ -85,7 +87,7 @@ export function formatarDataCurta(iso: DataISO): string {
   return `${dia} ${MESES_CURTOS[mes - 1]} ${ano}`;
 }
 
-/** `2025-03` -> `marco de 2025`. */
+/** `2025-03` -> `março de 2025`. */
 export function formatarCompetencia(competencia: string): string {
   const [ano, mes] = competencia.split("-").map(Number);
   return `${MESES[mes - 1]} de ${ano}`;
@@ -95,4 +97,28 @@ export function formatarCompetencia(competencia: string): string {
 export function formatarCompetenciaCurta(competencia: string): string {
   const [ano, mes] = competencia.split("-").map(Number);
   return `${MESES_CURTOS[mes - 1]}/${String(ano).slice(2)}`;
+}
+
+/**
+ * "Bom dia", "Boa tarde" ou "Boa noite", pela hora de Brasilia.
+ *
+ * O relogio é o do servidor, que roda em UTC — por isso o fuso explicito, o
+ * mesmo `America/Sao_Paulo` que conta "o dia" no resto do portal. Sem ele, as
+ * 10h daqui seriam 13h la, e a manha inteira sairia "Boa tarde".
+ *
+ * Quem chama é o layout do grupo `(app)`, no servidor, e o texto desce pronto
+ * ate o cabecalho. Calculada no navegador, a hidratacao poderia discordar do
+ * HTML do servidor na virada da hora.
+ */
+export function saudacaoDoMomento(agora = new Date()): string {
+  const hora = Number(
+    new Intl.DateTimeFormat("pt-BR", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "America/Sao_Paulo",
+    }).format(agora),
+  );
+  if (hora >= 5 && hora < 12) return "Bom dia";
+  if (hora >= 12 && hora < 18) return "Boa tarde";
+  return "Boa noite";
 }

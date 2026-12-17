@@ -45,6 +45,9 @@ const ORDEM = [
   "etapa-documento.sql",
   "acessos.sql",
   "imagens-locais.sql",
+  "simulacoes.sql",
+  "retrospectivas.sql",
+  "eventos.sql",
 ];
 
 if (alvo() === "prod") {

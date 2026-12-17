@@ -44,6 +44,13 @@ export const BUCKETS = {
    * Neon o bucket é um só e privado, e o video sai assinado como o resto.
    */
   videos: "videos",
+  /**
+   * O video da retrospectiva de cada investidor, `<ano>/<id>.mp4` (pedido de
+   * 17/12/2026: "cria uma pasta chamada retrospectivas... e é dali que eles
+   * baixam"). Privada, assinada pela rota `/portal/retrospectiva/video`. Só
+   * existe no Neon: no Supabase nao ha bucket com este nome.
+   */
+  retrospectivas: "retrospectivas",
 } as const;
 
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
@@ -56,6 +63,7 @@ const PRIVADOS: Bucket[] = [
   BUCKETS.contratos,
   BUCKETS.documentos,
   BUCKETS.imagens,
+  BUCKETS.retrospectivas,
 ];
 
 /** Uma hora: o suficiente para ler a pagina sem virar link permanente. */
@@ -159,10 +167,18 @@ async function lerDoNeon(
   pasta: Bucket,
   caminho: string,
   segundos: number,
+  baixarComo?: string,
 ): Promise<string | null> {
   const chave = `${pasta}/${caminho}`;
   const conferir = presignar(cred, { metodo: "HEAD", chave, segundos: 60 });
-  const ler = presignar(cred, { metodo: "GET", chave, segundos });
+  const ler = presignar(cred, {
+    metodo: "GET",
+    chave,
+    segundos,
+    // O S3 troca o Content-Disposition da resposta por este, e o navegador
+    // baixa o arquivo em vez de abrir.
+    consulta: baixarComo ? { "response-content-disposition": `attachment; filename="${baixarComo}"` } : undefined,
+  });
 
   try {
     const existe = await fetch(conferir, { method: "HEAD", cache: "no-store" });
@@ -224,19 +240,28 @@ async function pedir(rota: string, init: RequestInit = {}) {
  * URL de leitura, valida por `segundos`. Devolve o valor intacto quando ele ja
  * é um endereco pronto, e `null` quando a assinatura falha — arquivo apagado no
  * bucket nao pode derrubar a pagina inteira.
+ *
+ * Com `baixarComo`, a URL entrega o arquivo como download, com esse nome (o
+ * video da retrospectiva). So vale em bucket privado: o endereco publico nao
+ * leva assinatura.
  */
 export async function assinarLeitura(
   bucket: Bucket,
   valor: string,
   segundos = VALIDADE_PADRAO,
+  baixarComo?: string,
 ): Promise<string | null> {
   if (!ehCaminhoDeBucket(valor)) return valor || null;
   if (!caminhoSeguro(valor)) return null;
 
+  // O nome do download vai num cabecalho: aspas, `;` e quebra de linha nao
+  // passam, venha de onde vier. Limpo aqui, vale para os dois armazenamentos.
+  const nome = baixarComo?.replace(/[^\w.-]/g, "_");
+
   // No Neon o bucket é um só e privado, inclusive para video: tudo sai
   // assinado. A URL assinada aceita `Range`, que é o que o video precisa.
   const cred = neon();
-  if (cred) return lerDoNeon(cred, bucket, valor, segundos);
+  if (cred) return lerDoNeon(cred, bucket, valor, segundos, nome);
 
   if (!PRIVADOS.includes(bucket)) return urlPublica(bucket, valor);
 
@@ -246,7 +271,9 @@ export async function assinarLeitura(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ expiresIn: segundos }),
     });
-    return `${base()}/storage/v1${signedURL}`;
+    // No Supabase, `download` na URL assinada faz o mesmo papel.
+    const anexo = nome ? `&download=${encodeURIComponent(nome)}` : "";
+    return `${base()}/storage/v1${signedURL}${anexo}`;
   } catch {
     return null;
   }

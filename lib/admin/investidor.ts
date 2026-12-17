@@ -1,5 +1,6 @@
 import "server-only";
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import { apurarPosicao } from "@/lib/portal/calculo";
 import type { DataISO, Modalidade } from "@/lib/portal/dados";
 import {
@@ -31,8 +32,14 @@ import {
  * "numero que ninguem conferiu".
  */
 
-/** O prazo de quem nao tem prazo registrado — o mesmo padrao do simulador. */
-export const PRAZO_PADRAO = 36;
+/*
+ * O prazo padrao e o fim do prazo moram em `lib/portal/prazo.ts`, um modulo
+ * puro, para a retrospectiva do portal usar a mesma regra sem importar um
+ * modulo `server-only`. Reexportados daqui para quem ja importava deste
+ * arquivo (`lib/admin/pagamentos.ts`) nao mudar.
+ */
+export { fimDoPrazoDe, PRAZO_PADRAO } from "@/lib/portal/prazo";
+import { fimDoPrazoDe, PRAZO_PADRAO } from "@/lib/portal/prazo";
 
 export type PontoDoContrato = {
   /** Competencia `AAAA-MM`. */
@@ -76,7 +83,7 @@ export async function investidoresComContrato(): Promise<
     `select distinct u.id, u.nome
        from usuarios u
        join contratos c on c.usuario_id = u.id
-      where u.tipo = 'investidor'
+      where u.tipo = 'investidor' and ${semDemonstracao("u.id")}
       order by u.nome`,
   );
 }
@@ -100,34 +107,6 @@ export function mesSeguinte(competencia: string): string {
     : `${ano}-${String(mes + 1).padStart(2, "0")}`;
 }
 
-const doisDigitos = (n: number) => String(n).padStart(2, "0");
-
-/**
- * O ultimo mes do prazo, a partir da data do aporte de entrada.
- *
- * **Competencia, e nao data.** Desde que o rendimento passou a ser por mes
- * fechado (ver `apurarPosicao`), o dia nao decide mais nada: o mes em que o
- * dinheiro entra ja conta inteiro. Um contrato de 6 meses com aporte em qualquer
- * dia de julho rende julho, agosto, setembro, outubro, novembro e dezembro — seis
- * parcelas iguais, terminando em **dezembro**, e nao em janeiro.
- *
- * Por isso soma `meses - 1`: o mes do aporte é a primeira parcela, e nao a
- * parcela zero. Somar `meses` cheios dava sete competencias para um prazo de
- * seis.
- *
- * As duas versoes anteriores desta funcao mediam dias — o dia 28 fixo, depois a
- * vespera do aniversario — e ambas existiam so para acertar o rateio das pontas.
- * Sem rateio, o problema todo desaparece.
- *
- * Exportada para `lib/admin/pagamentos.ts` usar a mesma. Copiar a regra la seria
- * ter duas definicoes de onde um contrato termina, e foi exatamente esse numero
- * que ja saiu errado tres vezes antes de assentar aqui.
- */
-export function fimDoPrazoDe(aporte: DataISO, meses: number): string {
-  const [ano, mes] = aporte.split("-").map(Number);
-  const total = ano * 12 + (mes - 1) + Math.max(0, meses - 1);
-  return `${Math.floor(total / 12)}-${doisDigitos((total % 12) + 1)}`;
-}
 
 /**
  * A serie de um investidor numa modalidade. `null` quando ele nao tem contrato

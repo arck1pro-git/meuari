@@ -1,13 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import type { RefObject } from "react";
+import { IconeConversa } from "./icones";
+import { PastilhaDeIcone } from "./ui";
 
 /**
  * TODO: numero real do comercial. Nao existe telefone nos dados do portal —
  * ate ele chegar, este link abre o WhatsApp sem destinatario valido.
  */
-const WHATSAPP = "https://wa.me/5500000000000";
+export const WHATSAPP = "https://wa.me/5500000000000";
 
 /**
  * O aviso que "Fazer aporte" abre.
@@ -21,8 +22,15 @@ const WHATSAPP = "https://wa.me/5500000000000";
  */
 export function DialogoDeAporte({
   dialogo,
+  aoAceitar,
 }: {
   dialogo: RefObject<HTMLDialogElement | null>;
+  /**
+   * Chamado quando a pessoa aceita e segue para o comercial. É assim que o
+   * simulador marca a simulacao que virou intencao; o menu do /portal nao
+   * passa nada.
+   */
+  aoAceitar?: () => void;
 }) {
   return (
     <dialog
@@ -33,19 +41,25 @@ export function DialogoDeAporte({
       onClick={(evento) => {
         if (evento.target === dialogo.current) dialogo.current.close();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl border-0 bg-white p-0 text-tinta shadow-[0_24px_60px_-12px_rgba(0,20,73,0.45)] backdrop:bg-tinta/60 backdrop:backdrop-blur-sm open:animate-aparecer"
+      // `animate-abrir` (200ms), e nao o `aparecer` de 600ms: é um aviso que a
+      // pessoa mandou abrir, e o tempo de bloco entrando lia como demora.
+      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl border-0 bg-white p-0 text-tinta shadow-[0_24px_60px_-12px_rgba(0,20,73,0.45)] backdrop:bg-tinta/60 backdrop:backdrop-blur-sm open:animate-abrir"
     >
       <div className="flex flex-col items-center px-6 pt-9 pb-6 text-center">
-        <Image
-          src="/icons/3dicons-whatsapp-dynamic-color.png"
-          alt=""
-          width={112}
-          height={112}
-          className="h-24 w-24 animate-boiar drop-shadow-[0_12px_18px_rgba(0,20,73,0.3)]"
-        />
+        {/* Verde, e so aqui: é a cor que a pessoa ja liga ao WhatsApp, e ela
+            avisa para onde o botao abaixo vai levar antes de ler o texto. */}
+        <PastilhaDeIcone tamanho="grande" tom="verde">
+          <IconeConversa />
+        </PastilhaDeIcone>
 
-        <p className="mt-7 text-sm leading-relaxed text-neutral-600">
-          No app <span className="font-semibold text-tinta">Amaan Invest</span> não é
+        <p className="mt-5 text-sm leading-relaxed text-neutral-600">
+          No app{" "}
+          {/* Marca nao se traduz: `translate="no"` impede o tradutor do
+              navegador de verter o nome junto com a frase. */}
+          <span translate="no" className="font-semibold text-tinta">
+            Amaan Invest
+          </span>{" "}
+          não é
           permitido ou possível realizar transações bancárias. Para realizar um
           novo aporte, iremos te redirecionar para nosso comercial via WhatsApp.
           Você aceita?
@@ -53,7 +67,11 @@ export function DialogoDeAporte({
 
         {/* Empilhados, com a acao principal em cima: no polegar, o que fica
             mais perto da base é o que se alcanca primeiro, e ali deve estar a
-            saida, nao a confirmacao. */}
+            saida, nao a confirmacao.
+
+            O par de botoes do investidor: redondos (`rounded-full`), com o
+            `toque` — sobe 1px no hover, afunda no press. O "Cancelar" ganha o
+            `alvo-de-toque` porque tem 40px de altura. */}
         <div className="mt-7 flex w-full flex-col gap-2.5">
           {/* Link de verdade, e nao um botao com `window.open`: preserva abrir
               em nova aba, copiar endereco e o aviso de saida do app. */}
@@ -61,8 +79,11 @@ export function DialogoDeAporte({
             href={WHATSAPP}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => dialogo.current?.close()}
-            className="rounded-xl bg-marinho px-4 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
+            onClick={() => {
+              aoAceitar?.();
+              dialogo.current?.close();
+            }}
+            className="toque rounded-full bg-marinho px-4 py-3 text-center text-sm font-semibold text-white hover:bg-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
           >
             Falar com comercial
           </a>
@@ -70,7 +91,7 @@ export function DialogoDeAporte({
           <button
             type="button"
             onClick={() => dialogo.current?.close()}
-            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-neutral-500 transition-colors duration-200 hover:bg-tinta/5 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
+            className="toque alvo-de-toque relative rounded-full px-4 py-2.5 text-sm font-semibold text-neutral-500 hover:bg-tinta/5 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
           >
             Cancelar
           </button>

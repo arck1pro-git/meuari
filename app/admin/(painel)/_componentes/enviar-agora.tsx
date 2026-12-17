@@ -1,4 +1,5 @@
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import {
   ListaDeDestinos,
   NotaDeObrigatorio,
@@ -34,7 +35,9 @@ const CLASSE_CAMPO =
  */
 export async function EnviarAgora({ fechar }: { fechar: string }) {
   const investidores = await consultar<{ id: string; nome: string }>(
-    `select id, nome from usuarios where tipo = 'investidor' order by nome`,
+    `select id, nome from usuarios
+      where tipo = 'investidor' and ${semDemonstracao("id")}
+      order by nome`,
   );
 
   return (

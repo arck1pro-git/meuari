@@ -12,32 +12,45 @@ import Link from "next/link";
  * escolha sobrevive ao recarregar, volta com o botao do navegador e pode ser
  * mandada para alguem. É o mesmo desenho do seletor do `/portal`.
  *
- * Quem decide se ele aparece é a pagina — com uma obra só nao ha escolha a
- * fazer.
+ * `base` é a secao em que o seletor esta — `/obras` ou `/etapas` —, e o
+ * endereco de cada chip é a base mais o id. Quem decide se ele aparece é a
+ * pagina — com uma obra só nao ha escolha a fazer.
+ *
+ * **O alvo é maior que o chip.** Cada chip desenha 32px de altura e o
+ * `alvo-de-toque` estende o toque 6px para cima e para baixo, ate 44px. A fila
+ * que rola recorta o que passa dela, entao ela ganha `py-1.5` para o alvo
+ * caber; as margens negativas (`-mt-1.5`, e `-mb-0.5` para os 4px de pé que ja
+ * havia) devolvem a altura de antes, e o chip fica onde estava.
  */
 export function SeletorDeObra({
   obras,
   atual,
+  base = "/obras",
 }: {
   obras: { id: string; nome: string }[];
   atual: string;
+  base?: "/obras" | "/etapas";
 }) {
   return (
     <nav aria-label="Empreendimento" className="mb-4 animate-surgir">
-      <ul className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden">
+      <ul
+        // Deslize de lado é do navegador, e nao do Lenis (ver o carrossel).
+        data-lenis-prevent-horizontal
+        className="-mx-5 -mt-1.5 -mb-0.5 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden"
+      >
         {obras.map((obra) => {
           const ativa = obra.id === atual;
           return (
             <li key={obra.id}>
               <Link
-                href={`/obras/${obra.id}`}
+                href={`${base}/${obra.id}`}
                 // `page` e nao `true`: a opcao ativa é a secao em que se esta,
                 // e é assim que o leitor de tela anuncia isso.
                 aria-current={ativa ? "page" : undefined}
-                className={`block rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 ${
+                className={`toque alvo-de-toque relative block rounded-full px-4 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap ring-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 ${
                   ativa
-                    ? "bg-marinho text-white"
-                    : "bg-tinta/5 text-neutral-600 hover:bg-tinta/10 hover:text-tinta"
+                    ? "bg-tinta text-white ring-tinta shadow-[0_8px_20px_-10px_rgba(0,20,73,0.6)]"
+                    : "bg-nevoa text-neutral-600 ring-transparent hover:bg-nevoa-funda hover:text-tinta"
                 }`}
               >
                 {obra.nome}

@@ -1,5 +1,6 @@
 import "server-only";
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import type { DataISO, Modalidade } from "@/lib/portal/dados";
 import {
   dataDoCredito,
@@ -201,7 +202,7 @@ async function aportes(): Promise<LinhaDeAporte[]> {
        from contratos c
        join empreendimentos e on e.id = c.empreendimento_id
        join usuarios u        on u.id = c.usuario_id
-      where u.tipo = 'investidor'
+      where u.tipo = 'investidor' and ${semDemonstracao("u.id")}
 
       union all
 
@@ -218,7 +219,7 @@ async function aportes(): Promise<LinhaDeAporte[]> {
        join contratos c        on c.id = a.contrato_id
        join empreendimentos e  on e.id = c.empreendimento_id
        join usuarios u         on u.id = c.usuario_id
-      where u.tipo = 'investidor'
+      where u.tipo = 'investidor' and ${semDemonstracao("u.id")}
 
       order by data`,
   );
@@ -469,7 +470,7 @@ export async function montarPainel(
          from recebimentos r
          join contratos c on c.id = r.contrato_id
          join usuarios u  on u.id = c.usuario_id
-        where r.data <= $1 and u.tipo = 'investidor'
+        where r.data <= $1 and u.tipo = 'investidor' and ${semDemonstracao("u.id")}
         group by 1, 2
         order by 1`,
       [referencia],
@@ -488,7 +489,7 @@ export async function montarPainel(
          join contratos c on c.id = r.contrato_id
          join usuarios u  on u.id = c.usuario_id
         where r.data = $1 and c.modalidade = 'mensal'
-          and u.tipo = 'investidor'`,
+          and u.tipo = 'investidor' and ${semDemonstracao("u.id")}`,
       [dataDoCiclo],
     ),
   ]);

@@ -1,5 +1,6 @@
 import "server-only";
 import { BUCKETS, type Bucket } from "@/lib/storage";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 
 /**
  * Registro das tabelas administraveis.
@@ -235,7 +236,8 @@ export const TABELAS: Tabela[] = [
      * investidor em Contratos e em Notificacoes le da mesma tabela, e um
      * administrador nunca deveria aparecer ali como opcao.
      */
-    onde: "tipo = 'investidor'",
+    // E nunca uma conta de demonstracao (`lib/admin/demonstracao.ts`).
+    onde: `tipo = 'investidor' and ${semDemonstracao("id")}`,
     // `tipo` saiu: com o filtro acima ela seria a mesma palavra em toda linha.
     colunas: [
       "numero",
@@ -308,6 +310,7 @@ export const TABELAS: Tabela[] = [
                    ) as posicao
               from usuarios u2
              where u2.tipo = 'investidor'
+               and ${semDemonstracao("u2.id")}
           ) fila
          where fila.id = usuarios.id
       )`,
@@ -436,6 +439,8 @@ export const TABELAS: Tabela[] = [
     slug: "contratos",
     rotulo: "Contratos",
     tabela: "contratos",
+    // Fora as contas de demonstracao (`lib/admin/demonstracao.ts`).
+    onde: semDemonstracao("usuario_id"),
     rotuloNovo: "Novo contrato",
     rotuloRef: "data",
     // A legenda de um contrato precisa dizer de quem é e de qual obra: uma
@@ -550,6 +555,7 @@ export const TABELAS: Tabela[] = [
     slug: "aditivos",
     rotulo: "Aditivos",
     tabela: "aditivos",
+    onde: semDemonstracao("(select c.usuario_id from contratos c where c.id = contrato_id)"),
     rotuloNovo: "Novo aditivo",
     rotuloRef: "data",
     colunas: ["contrato_id", "data", "valor", "taxa", "observacao"],
@@ -600,6 +606,7 @@ export const TABELAS: Tabela[] = [
     slug: "recebimentos",
     rotulo: "Recebimentos",
     tabela: "recebimentos",
+    onde: semDemonstracao("(select c.usuario_id from contratos c where c.id = contrato_id)"),
     rotuloNovo: "Novo recebimento",
     rotuloRef: "data",
     colunas: ["contrato_id", "data", "valor", "observacao"],
@@ -648,6 +655,7 @@ export const TABELAS: Tabela[] = [
     slug: "notificacoes",
     rotulo: "Notificações",
     tabela: "notificacoes",
+    onde: semDemonstracao("usuario_id"),
     rotuloRef: "titulo",
     colunas: ["titulo", "usuario_id", "criado_em"],
     semFormulario: true,

@@ -35,6 +35,10 @@ yarn-error.log*
 # inteiro em outro formato, entao vale a mesma regra: nunca no git.
 vercel.txt
 
+# a copia local do video do fundador, so para o `npm run dev`: o de producao fica
+# no Storage (`videos/retrospectiva/<ano>/`). 15 MB que nao vao para o git.
+/public/retrospectiva/mensagem-do-fundador.mp4
+
 # credenciais de conta de servico do Firebase — o JSON que o console baixa
 # carrega uma private_key com poder de enviar push e mexer no projeto inteiro.
 # Nunca no git.

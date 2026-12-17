@@ -14,7 +14,7 @@
   --color-ceu: #00b4fc; /* fim do degrade do cabecalho */
 
   /* Acento. Sobre fundo claro rende 1,3:1 — invisivel. So vale em superficie
-     escura, como o brilho do cabecalho; no branco, quem faz o papel de acento
+     escura, como o contador do sino e o brilho do painel do saldo; no branco, quem faz o papel de acento
      legivel é o `azul`. */
   --color-ciano: #17f9ff;
 
@@ -43,6 +43,24 @@
    * separa; a borda passa a ser acabamento. */
   --color-fundo-painel: #f4f5f8;
 
+  /* Uma nevoa fria, um grau abaixo do branco: o fundo dos cartoes do
+     investidor (ver `superficie`), sobre o chao branco. Ja foi o proprio chao,
+     por um dia; depois o cartao foi branco com borda cinza; desde 25/11/2026,
+     por pedido, o chao é branco e o cartao é esta nevoa, sem borda nenhuma —
+     é o tom, e nao um fio, que separa um do outro. */
+  --color-nevoa: #f4f6fa;
+
+  /* A nevoa um grau abaixo: hover e chip sobre o cartao nevoa, e hover de peca
+     nevoa solta no chao. Sem ela, uma linha que acendia em `nevoa` dentro do
+     cartao acenderia na propria cor do cartao — invisivel. */
+  --color-nevoa-funda: #eaedf3;
+
+  /* O fio de luz no topo de uma peca escura: 1px de branco a 12%, que é o que
+     faz a borda de cima parecer iluminada em vez de cortada. Token de
+     `inset-shadow`, e nao utilitario com `box-shadow` escrito: assim ele
+     compoe com `ring-*` e `shadow-*` em vez de brigar por `box-shadow`. */
+  --inset-shadow-luz: inset 0 1px 0 rgb(255 255 255 / 0.12);
+
   /* Curva de saida rapida ("ease-out expo"): o elemento chega quase inteiro no
      primeiro terco do tempo, o que da a sensacao de resposta imediata. */
   --ease-suave: cubic-bezier(0.16, 1, 0.3, 1);
@@ -53,6 +71,11 @@
      entao as duas metades da troca pesam igual. */
   --ease-macia: cubic-bezier(0.65, 0, 0.35, 1);
 
+  /* A curva da resposta ao toque: hover, press, troca de cor. Ease-out sem
+     passar do ponto — nada de quique num botao. A `suave` fica para entrada de
+     bloco, que pode demorar a assentar; resposta a dedo precisa chegar ja. */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* Entrada padrao dos blocos. `both` segura o estado inicial durante o
      animation-delay — sem isso o bloco pisca visivel antes de comecar. */
   --animate-surgir: surgir 0.8s var(--ease-suave) both;
@@ -61,6 +84,12 @@
      deslocamentos aninhados dao a impressao de que a tela escorregou. É ela que
      roda na troca de aba, no painel inteiro. */
   --animate-aparecer: aparecer 0.6s var(--ease-suave) both;
+
+  /* O mesmo `aparecer`, no tempo de um painel que abre por toque — a caixa do
+     sino, o aviso de aporte. 200ms é o token da skill de taste para menu: os
+     600ms do `aparecer` sao de bloco entrando na tela, e num painel que a
+     pessoa mandou abrir eles leem como demora. Curva da resposta ao toque. */
+  --animate-abrir: aparecer 0.2s var(--ease-ui) both;
 
   @keyframes surgir {
     from {
@@ -73,10 +102,57 @@
     }
   }
 
+  /* A troca de etapa do simulador: a tela nova entra pela direita, como um
+     passo de onboarding. Curta como a folha — é resposta a um toque, e acima
+     disso o passo seguinte parece espera. */
+  --animate-deslizar: deslizar 0.42s var(--ease-suave) both;
+
+  @keyframes deslizar {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* A troca de aba do /portal: a aba que aparece entra inteira, de uma vez —
+     opacidade e 6px —, em 200ms, o teto de troca de painel da skill de taste.
+     Curta de proposito: é resposta a um toque, e qualquer coisa mais longa
+     faria a troca parecer carregamento, que é justamente o que ela substitui. */
+  --animate-trocar-aba: trocar-aba 0.2s var(--ease-ui) both;
+
+  @keyframes trocar-aba {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   /* A folha que sobe pela base — os documentos da obra. Curta de proposito:
      ela responde a um toque, e acima de ~350ms uma folha modal deixa de
      parecer resposta e passa a parecer espera. */
   --animate-subir-folha: subir-folha 0.34s var(--ease-suave) both;
+
+  /* A secao da mesa do desktop que entra na troca: sobe 6px e aparece. */
+  --animate-mesa-entrar: mesa-entrar 0.24s var(--ease-suave) both;
+
+  @keyframes mesa-entrar {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes subir-folha {
     from {
@@ -93,68 +169,13 @@
      rodam fora da thread principal — width forcaria layout a cada quadro. */
   --animate-preencher: preencher 0.9s var(--ease-suave) both;
 
-  /* Brilho do cabecalho: passeia devagar e sem fim sobre o gradiente, o que da
-     vida a faixa sem competir com o conteudo. `alternate` evita o salto que um
-     loop simples daria ao voltar do fim para o comeco. Curva simetrica de
-     proposito — a `ease-suave` é de entrada, e num vaivem ela pesa de um lado
-     so. Anima transform, nao background-position: o resto fica no compositor. */
-  --animate-deriva: deriva 17s ease-in-out infinite alternate;
-
-  /* Varredura de luz que cruza a faixa uma vez, na carga. */
-  --animate-brilho: brilho 1.9s var(--ease-suave) 0.45s both;
-
-  /* Objeto pairando. `alternate` evita o salto que um loop simples daria ao
-     voltar do fim para o comeco, e a curva simetrica faz a subida pesar igual
-     a descida — com curva de saida o movimento fica manco de um lado. */
-  --animate-boiar: boiar 2.6s ease-in-out infinite alternate;
-
-  @keyframes deriva {
-    from {
-      transform: translate3d(-9%, -6%, 0) scale(1);
-    }
-    to {
-      transform: translate3d(16%, 8%, 0) scale(1.3);
-    }
-  }
-
-  @keyframes boiar {
-    from {
-      transform: translateY(-7px);
-    }
-    to {
-      transform: translateY(7px);
-    }
-  }
-
-  /* As pastilhas em volta da foto do app. É a `boiar` com mais curso e uma
-     inclinacao de menos de um grau: icone 3D balancando no lugar le como
-     objeto flutuando, mas uma pilula de texto so ganha peso de coisa solta
-     quando tambem tomba um pouco. Animacao propria, e nao `boiar` alterada,
-     porque aquela embala os icones 3D de outras tres telas. */
-  --animate-flutuar: flutuar 3s ease-in-out infinite alternate;
-
-  @keyframes flutuar {
-    from {
-      transform: translate3d(0, -10px, 0) rotate(-1deg);
-    }
-    to {
-      transform: translate3d(0, 10px, 0) rotate(1deg);
-    }
-  }
-
-  @keyframes brilho {
-    from {
-      transform: translateX(-160%) skewX(-18deg);
-      opacity: 0;
-    }
-    40% {
-      opacity: 1;
-    }
-    to {
-      transform: translateX(320%) skewX(-18deg);
-      opacity: 0;
-    }
-  }
+  /* Ja houve quatro animacoes de enfeite aqui — o brilho passeando no
+     cabecalho, a varredura de luz que o cruzava, o `boiar` dos icones 3D e o
+     `flutuar` das pastilhas do login, que subiam e desciam inclinando 1 grau,
+     num laco sem fim e sem pausa. Sairam todas: movimento sem funcao é ruido,
+     e laco de enfeite rodando ao lado do texto pede um botao de pausa que
+     ninguem quer apertar (skill de taste e Web Interface Guidelines,
+     25/11/2026). */
 
   @keyframes aparecer {
     from {
@@ -173,6 +194,40 @@
       transform: scaleX(1);
     }
   }
+}
+
+/*
+ * A mesa do desktop (desde 14/12/2026, por pedido) tem tema claro e escuro, que
+ * a pessoa escolhe no topo. As cores sao variaveis (`--m-*`), definidas na
+ * `.mesa-moldura` e trocadas pelo `data-tema` dela; aqui elas viram
+ * utilitarios (`bg-m-painel`, `text-m-texto-2`, `border-m-tinta/[0.07]`…).
+ * `inline` porque o valor mora na moldura, e nao no `:root`: sem ele o
+ * utilitario apontaria para uma variavel resolvida no lugar errado.
+ *
+ * - `chao` é o fundo da pagina; `painel`, o dos paineis; `painel-alto`, o
+ *   das sobreposicoes (balao, menu, segmento aceso).
+ * - `texto`, `texto-2` e `texto-3`: o principal, o de apoio e o rotulo
+ *   miudo. Os tres passam de 4,5:1 sobre o painel nos dois temas.
+ * - `tinta` é a cor dos fios e dos fundos translucidos: branco no escuro,
+ *   o azul quase preto no claro. Sempre com opacidade.
+ * - `ouro` é o acento das linhas e barras; `ouro-texto`, o de texto (no
+ *   claro ele escurece para ler sobre o branco). `ganho` é rendimento.
+ * - `acao` e `sobre-acao`: o botao principal — ouro no escuro, tinta no
+ *   claro, onde o ouro nao segura texto branco.
+ */
+@theme inline {
+  --color-m-chao: var(--m-chao);
+  --color-m-painel: var(--m-painel);
+  --color-m-painel-alto: var(--m-painel-alto);
+  --color-m-texto: var(--m-texto);
+  --color-m-texto-2: var(--m-texto-2);
+  --color-m-texto-3: var(--m-texto-3);
+  --color-m-tinta: var(--m-tinta);
+  --color-m-ouro: var(--m-ouro);
+  --color-m-ouro-texto: var(--m-ouro-texto);
+  --color-m-ganho: var(--m-ganho);
+  --color-m-acao: var(--m-acao);
+  --color-m-sobre-acao: var(--m-sobre-acao);
 }
 
 /*
@@ -254,6 +309,40 @@ body {
 }
 
 
+/**
+ * Valores ocultos — o olho do cartao de saldo.
+ *
+ * Quem abre o app no metro, na fila ou numa reuniao nao quer o saldo lido por
+ * cima do ombro. O olho liga a marca no `<html>`, e tudo que é dinheiro da
+ * pessoa embaça junto: o saldo, o rendimento, o total do grafico, os aportes.
+ *
+ * Embaçado, e nao trocado por "••••": o numero continua no lugar, com a mesma
+ * largura, entao nada na tela pula ao alternar — e quem esta segurando o
+ * aparelho ainda reconhece a ordem de grandeza.
+ *
+ * A marca é escrita antes da primeira pintura pelo script que o layout do
+ * portal monta (`MarcaDeValoresOcultos`, ver `app/(app)/layout.tsx`): lida
+ * depois, por React, o saldo apareceria nitido por um instante a cada visita.
+ */
+.valor-sensivel,
+.grafico-sensivel {
+  transition: filter 0.25s var(--ease-suave);
+}
+
+html[data-valores="ocultos"] .valor-sensivel {
+  filter: blur(0.42em);
+  user-select: none;
+}
+
+/* O grafico embaça inteiro — eixo, barras e o balao do toque —, e para de
+   responder ao ponteiro: um balao nitido por cima de um grafico embaçado
+   devolveria justamente o numero escondido. */
+html[data-valores="ocultos"] .grafico-sensivel {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
+}
+
 /* Acessibilidade: quem pede menos movimento recebe o resultado final na hora,
    sem deslocamento nem espera. Vale para tudo, inclusive libs de terceiros. */
 @media (prefers-reduced-motion: reduce) {
@@ -266,6 +355,1134 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/**
+ * Toque no celular.
+ *
+ * `touch-action: manipulation` tira a espera do duplo toque (o navegador
+ * segura o primeiro toque ~300ms para ver se vem zoom). O realce azul do
+ * WebKit sai porque cada controle ja responde sozinho — o `toque` afunda o
+ * botao no press —, e os dois juntos piscavam.
+ */
+/*
+ * Em `@layer base`, e nao solto. Os utilitarios do Tailwind v4 moram em
+ * `@layer utilities`, e regra fora de camada vence qualquer regra em camada,
+ * seja qual for a especificidade — o `:where()` nao ajuda nisso. Solto, o foco
+ * de reserva passava por cima de todo `focus:outline-none`,
+ * `focus-visible:outline-ciano` e `-outline-offset-2`: o anel azul aparecia no
+ * botao branco do login, sumia na luz azul do simulador e era cortado na fila
+ * de fotos. Na base, ele so vale onde ninguem desenhou o seu.
+ */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(a, button, summary, label, input, select, textarea, [role="button"]) {
+    touch-action: manipulation;
+  }
+
+  /* Foco de reserva: o anel de quem nao desenhou o seu. */
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-azul);
+    outline-offset: 2px;
+  }
+}
+
+/**
+ * A resposta de um botao: no hover ele sobe 1px, no press afunda 1px e encolhe
+ * para 98,5%. Os numeros sao os da skill de taste (hover 150ms, saida 120ms,
+ * press 90ms), e sao iguais em todo botao do investidor — a mesma mao em todo
+ * lugar é o que faz o app parecer um produto so.
+ *
+ * Move `translate` e `scale`, as propriedades proprias que o Tailwind v4 tambem
+ * usa: um `-translate-y-1/2` de posicionamento seria apagado no hover, entao
+ * elemento posicionado por translate nao leva `toque`. A cor fica com o
+ * `hover:bg-*` de cada botao; aqui ela so ganha a transicao.
+ *
+ * `box-shadow` fica fora da lista de proposito: o anel de foco é sombra, e anel
+ * de foco nao anima. Hover so com ponteiro fino (no celular o hover gruda
+ * depois do toque); press em qualquer ponteiro. Com movimento reduzido nada se
+ * desloca — a cor continua respondendo.
+ */
+@utility toque {
+  transition-property: color, background-color, border-color, opacity, translate, scale;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-ui);
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      translate: 0 -1px;
+      transition-duration: 150ms;
+    }
+  }
+
+  /* Depois do hover: clicando com o mouse os dois valem, e o press ganha. */
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      translate: 0 1px;
+      scale: 0.985;
+      transition-duration: 90ms;
+    }
+  }
+}
+
+/**
+ * Cartao que é link: sobe 2px no hover, e so. O tom que escurece um grau fica
+ * com quem usa (`hover:bg-nevoa-funda` no claro), porque o cartao escuro tem
+ * outra pele. Cartao sem link nao leva isto — nao promete o que nao faz.
+ */
+@utility toque-cartao {
+  transition-property: translate, scale, border-color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-ui);
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      translate: 0 -2px;
+      transition-duration: 180ms;
+    }
+  }
+
+  /* O press. No celular nao ha hover nem o realce do WebKit (desligado acima),
+     entao sem isto o toque no cartao nao mostrava nada ate a navegacao
+     comecar. 99,5%, e nao os 98,5% do botao: numa peca larga a mesma fracao
+     vira um tranco de varios pixels. */
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      translate: 0 0;
+      scale: 0.995;
+      transition-duration: 90ms;
+    }
+  }
+}
+
+/**
+ * Foto que leva a algum lugar: cresce 3% dentro da propria moldura quando o
+ * link (ou o `group`) em volta recebe o ponteiro. A moldura precisa de
+ * `overflow-hidden` — a foto cresce, a caixa nao. Entra em 600ms e sai em 400ms:
+ * foto é superficie grande, e a mesma pressa do botao nela parece tranco.
+ */
+@utility toque-foto {
+  transition-property: scale;
+  transition-duration: 400ms;
+  transition-timing-function: var(--ease-ui);
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :is(a, button, .group):hover & {
+      scale: 1.03;
+      transition-duration: 600ms;
+    }
+  }
+}
+
+/**
+ * Alvo de toque de 44px sem mudar o desenho.
+ *
+ * Varios controles do investidor sao menores que o dedo de proposito — o sino
+ * de 40px casando com o retrato, o olho do saldo, o interruptor de avisos, as
+ * chaves do periodo do grafico. Aumentar a caixa mudaria a tela; aqui quem
+ * cresce é uma camada invisivel por cima (`::after`), centrada no controle, ate
+ * 44px em cada eixo. O toque que cai nela é do proprio controle.
+ *
+ * `min(0px, …)`: so estica o eixo que esta abaixo de 44px; o que ja passa fica
+ * como esta. A porcentagem de `inset` le a propria caixa (altura em cima e
+ * embaixo, largura dos lados), entao a conta vale para qualquer tamanho.
+ *
+ * Nao poe `position` — quem usa ja precisa estar posicionado (`relative` ou
+ * `absolute`): escrever aqui brigaria com o `absolute` de quem ja é. Dentro de
+ * caixa com `overflow` a camada é cortada junto; ali o respiro precisa vir de
+ * `padding` do pai (ver o seletor de empreendimento).
+ */
+@utility alvo-de-toque {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc((100% - 2.75rem) / 2));
+    inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+  }
+}
+
+/*
+ * Os quadros da retrospectiva do ano. Fora do `@theme` de proposito: cada peca
+ * entra com atraso proprio, por `style` no componente, e keyframe declarado
+ * no `@theme` so sai no CSS quando algum utilitario `animate-*` o usa.
+ *
+ * A letra, o vidro e o simbolo sao os dos posts da AMAAN no Instagram
+ * (16/12/2026): as palavras sobem saindo do desfoque, o vidro desce com mola,
+ * o simbolo se revela girando e a escrita entra por mascara da esquerda. A
+ * troca de tela nao mora aqui: desde 17/12/2026 ela é um movimento so, feito
+ * no componente (`coreografar`, por Web Animations), sobre um fundo branco
+ * que nao muda.
+ *
+ * Tudo anima so `transform`, `opacity` e `filter`, que a placa de video faz
+ * sozinha. A excecao, pequena e de proposito, é o risco do veiculo.
+ */
+
+/* Texto e desenho: sobem saindo do desfoque. */
+@keyframes retro-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes retro-palavra {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* O vidro desce com mola. Sem desfoque: `filter` no vidro tiraria dele o que
+   embaçar por tras. */
+@keyframes retro-mola {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* O simbolo oficial se revela girando. */
+@keyframes retro-simbolo {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A escrita entra por mascara, da esquerda. */
+@keyframes retro-escrita {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes retro-crescer-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes retro-crescer-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes retro-girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* As faixas da estrada correm para tras enquanto o carro chega: a faixa tem
+   o dobro da largura e anda um periodo do tracejado, sem redesenhar. */
+@keyframes retro-estrada {
+  to {
+    transform: translateX(-96px);
+  }
+}
+
+@keyframes retro-chegar {
+  0% {
+    transform: translateX(-140%);
+  }
+  72% {
+    transform: translateX(4%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* O risco do veiculo: com `pathLength="1"`, o traco inteiro mede 1. */
+@keyframes retro-roda {
+  from {
+    transform: rotate(-600deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes retro-flutuar {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-1.5deg) translateY(-8px);
+  }
+}
+
+/* O botao do fim pulsa uma vez quando assenta, como na tela final dos posts. */
+@keyframes retro-pulso {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.05);
+  }
+}
+
+/* O reflexo que atravessa o botao dourado. Nos posts ele anda por `left`;
+   aqui por `transform`, que nao recalcula a pagina. */
+@keyframes retro-reflexo {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  80%,
+  100% {
+    transform: translateX(360%) skewX(-18deg);
+  }
+}
+
+/*
+ * As peles de componente: a mesa do desktop e a retrospectiva do ano. Em
+ * `@layer components`: um utilitario na mesma peca (`rounded-full`,
+ * `absolute`) ainda ganha delas.
+ */
+@layer components {
+  /*
+   * A mesa do desktop. As superficies que o navegador desenha tambem sao dela:
+   * a selecao em ouro, o anel de foco em ouro com folga e os numeros
+   * tabulares. Só dentro de `.mesa` — a folha clara das outras telas segue
+   * com o foco azul de sempre.
+   */
+  .mesa-moldura {
+    --m-esquema: dark;
+    --m-chao: #070a10;
+    --m-painel: #0d121c;
+    --m-painel-alto: #161d2b;
+    --m-texto: #eef1f6;
+    --m-texto-2: #a3acbd;
+    --m-texto-3: #7d889c;
+    --m-tinta: #ffffff;
+    --m-ouro: #e2c597;
+    --m-ouro-texto: #e2c597;
+    --m-ganho: #5fd3a6;
+    --m-acao: #e2c597;
+    --m-sobre-acao: #0a0d14;
+    --m-borda: rgb(255 255 255 / 0.07);
+    --m-sombra: 0 0 0 0 transparent;
+    --m-sombra-alta: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  }
+
+  .mesa-moldura[data-tema="claro"] {
+    --m-esquema: light;
+    --m-chao: #f3f4f7;
+    --m-painel: #ffffff;
+    --m-painel-alto: #ffffff;
+    --m-texto: #0c1220;
+    --m-texto-2: #4a5263;
+    --m-texto-3: #677083;
+    --m-tinta: #0c1220;
+    --m-ouro: #b0823d;
+    --m-ouro-texto: #87601f;
+    --m-ganho: #0a8456;
+    --m-acao: #0c1220;
+    --m-sobre-acao: #ffffff;
+    --m-borda: rgb(12 18 32 / 0.08);
+    --m-sombra: 0 1px 2px rgb(12 18 32 / 0.04), 0 4px 16px -8px rgb(12 18 32 / 0.08);
+    --m-sombra-alta: 0 24px 48px -16px rgb(12 18 32 / 0.22);
+  }
+
+  .mesa {
+    color-scheme: var(--m-esquema);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mesa ::selection {
+    background: color-mix(in oklab, var(--m-ouro) 32%, transparent);
+    color: var(--m-texto);
+  }
+
+  .mesa :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--m-ouro) 85%, transparent);
+    outline-offset: 2px;
+  }
+
+  /*
+   * O painel da mesa: a superficie, um fio de 1px e, no claro, uma sombra
+   * curta. Borda, e nao `ring`, para a sombra do tema nao brigar com o anel
+   * pelo `box-shadow`.
+   */
+  .painel-mesa {
+    background: var(--m-painel);
+    border: 1px solid var(--m-borda);
+    border-radius: 20px;
+    box-shadow: var(--m-sombra);
+  }
+
+  /* As sobreposicoes da mesa: balao do grafico, menu da conta. */
+  .flutuante-mesa {
+    background: var(--m-painel-alto);
+    border: 1px solid var(--m-borda);
+    box-shadow: var(--m-sombra-alta);
+  }
+
+  /*
+   * A regua do simulador da mesa: um `<input type="range">` de verdade (o
+   * teclado e o leitor de tela vem de graça), com a pele do tema. O trilho é
+   * ouro ate o ponto (`--progresso`, escrito pelo componente) e um fio
+   * depois; o puxador é um disco na cor do painel com aro de ouro, que cresce
+   * um pouco quando pego.
+   */
+  .regua-mesa {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 1.5rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .regua-mesa::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--m-ouro) var(--progresso),
+      color-mix(in oklab, var(--m-tinta) 10%, transparent) var(--progresso)
+    );
+  }
+
+  .regua-mesa::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--m-ouro) var(--progresso),
+      color-mix(in oklab, var(--m-tinta) 10%, transparent) var(--progresso)
+    );
+  }
+
+  .regua-mesa::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+    border-radius: 999px;
+    background: var(--m-painel);
+    border: 2px solid var(--m-ouro);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s var(--ease-ui, ease-out), box-shadow 0.15s ease-out;
+  }
+
+  .regua-mesa::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--m-painel);
+    border: 2px solid var(--m-ouro);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  }
+
+  .regua-mesa:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+
+  .regua-mesa:focus-visible {
+    outline: none;
+  }
+
+  .regua-mesa:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--m-ouro) 35%, transparent);
+  }
+
+  .regua-mesa:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--m-ouro) 35%, transparent);
+  }
+
+  /*
+   * A barra do tempo do video do fundador (`MensagemDoFundador`, pedido de
+   * 17/12/2026: "uma barrinha para mover ou pausar"). Um `<input
+   * type="range">`, como a regua da mesa, com a pele de player: trilho fino e
+   * branco por cima do video, cheio ate o ponto (`--progresso`, que o
+   * componente escreve a cada quadro), e um disco branco que cresce quando o
+   * dedo o pega. A caixa tem 24px de altura para o dedo achar o trilho de 4px.
+   */
+  .barra-do-video {
+    appearance: none;
+    display: block;
+    height: 1.5rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .barra-do-video::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #fff var(--progresso, 0%),
+      rgb(255 255 255 / 0.3) var(--progresso, 0%)
+    );
+  }
+
+  .barra-do-video::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #fff var(--progresso, 0%),
+      rgb(255 255 255 / 0.3) var(--progresso, 0%)
+    );
+  }
+
+  .barra-do-video::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+    transition: transform 0.15s var(--ease-ui, ease-out);
+  }
+
+  .barra-do-video::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+    transition: transform 0.15s var(--ease-ui, ease-out);
+  }
+
+  .barra-do-video:active::-webkit-slider-thumb {
+    transform: scale(1.3);
+  }
+
+  .barra-do-video:active::-moz-range-thumb {
+    transform: scale(1.3);
+  }
+
+  .barra-do-video:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  .barra-do-video:focus-visible {
+    outline: none;
+  }
+
+  .barra-do-video:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.4);
+  }
+
+  .barra-do-video:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.4);
+  }
+
+  /*
+   * O vidro azul do botao "Ver retrospectiva" (pedido de 17/12/2026: "texto
+   * centralizado, apenas em azul em um estilo liquid glass bem moderno como
+   * usamos na lp arck1pro.amaan.com.br"). A mecanica é a do `.btn` da LP: o
+   * corpo em degrade, o fio claro na borda e um reflexo que atravessa o botao
+   * a cada 5 s. La o vidro é creme sobre o azul-noite; aqui o chao é branco, e
+   * um vidro claro sumiria nele, entao o corpo é o proprio azul, do `azul`
+   * clareado pelo `ceu` ate o `marinho`, com uma luz difusa no alto.
+   *
+   * O que faz dele vidro, e nao um botao brilhante dos anos 2000, é a borda:
+   * um aro de 1px (`::before`, recortado por mascara) que acende no canto de
+   * cima a esquerda, quase some nos lados e volta mais fraco embaixo a
+   * direita, como a luz batendo numa lente. Sem faixa de brilho com quina.
+   *
+   * Só azul, sem ouro: o aro e o reflexo (`::after`) sao brancos. O texto fica
+   * por cima dos dois (`z-index`), e nada disso pega o toque.
+   */
+  .vidro-azul {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    background:
+      radial-gradient(120% 110% at 50% 0%, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0) 60%),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--color-azul) 70%, var(--color-ceu)) 0%,
+        var(--color-azul) 55%,
+        color-mix(in oklab, var(--color-azul) 50%, var(--color-marinho)) 100%
+      );
+    box-shadow:
+      inset 0 -8px 16px -8px rgb(0 12 48 / 0.45),
+      0 16px 32px -16px color-mix(in oklab, var(--color-azul) 80%, transparent),
+      0 4px 10px -4px rgb(0 20 73 / 0.28);
+  }
+
+  .vidro-azul::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.9),
+      rgb(255 255 255 / 0.14) 32%,
+      rgb(255 255 255 / 0.04) 62%,
+      rgb(255 255 255 / 0.45)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .vidro-azul::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        100deg,
+        rgb(255 255 255 / 0) 35%,
+        rgb(255 255 255 / 0.32) 50%,
+        rgb(255 255 255 / 0) 65%
+      )
+      0 0 / 300% 100%;
+    animation: vidro-reflexo 5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes vidro-reflexo {
+    0% {
+      background-position: 140% 0;
+    }
+    45%,
+    100% {
+      background-position: -60% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vidro-azul::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
+  /*
+   * A mensagem do fundador (pedido de 17/12/2026): o botao flutuante cresce
+   * do canto na chegada, o balao "Temos uma mensagem pra você" sai de dentro
+   * dele e volta para ele, e o painel do video abre do canto, perto do botao.
+   * A entrada do botao vai num invólucro, e nao no proprio botao: o `toque`
+   * dele anima o mesmo `transform`. As entradas preenchem só para tras
+   * (`backwards`): terminada, a animacao nao segura `transform` nenhum, que
+   * faria do painel a referencia do `fixed` de dentro dele (a tela
+   * ampliada). Com movimento reduzido, tudo só aparece.
+   */
+  .fundador-surge {
+    animation: fundador-surge 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  }
+
+  .fundador-balao {
+    transform-origin: right center;
+    animation: fundador-balao-entra 320ms var(--ease-ui) backwards;
+  }
+
+  .fundador-balao[data-saindo] {
+    animation: fundador-balao-sai 240ms var(--ease-ui) both;
+  }
+
+  .fundador-painel {
+    transform-origin: bottom right;
+    animation: fundador-painel-abre 260ms var(--ease-ui) backwards;
+  }
+
+  @keyframes fundador-surge {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes fundador-balao-entra {
+    from {
+      opacity: 0;
+      transform: translateX(10px) scale(0.9);
+    }
+  }
+
+  @keyframes fundador-balao-sai {
+    to {
+      opacity: 0;
+      transform: translateX(8px) scale(0.95);
+    }
+  }
+
+  @keyframes fundador-painel-abre {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fundador-surge,
+    .fundador-balao,
+    .fundador-balao[data-saindo],
+    .fundador-painel {
+      animation: none;
+    }
+  }
+
+  /*
+   * O momento da mesa: a linha do patrimonio se desenha da esquerda para a
+   * direita quando a Visao geral aparece, e a area embaixo dela acende
+   * depois. É o unico movimento de enfeite do desktop. O traço usa
+   * `pathLength="1"`, entao o comprimento é sempre 1.
+   */
+  .mesa-traco {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: mesa-tracar 1.6s var(--ease-suave) 0.15s forwards;
+  }
+
+  .mesa-area {
+    animation: mesa-aparecer 0.9s ease-out 0.7s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mesa-traco {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    .mesa-area {
+      animation: none;
+    }
+  }
+
+  /*
+   * A retrospectiva do ano (`Retrospectiva`). A letra, o vidro, a escala e a
+   * tela final sao os dos posts da AMAAN no Instagram (pagina "Identidade
+   * Visual AMAAN", pedida em 16/12/2026). O fundo, desde 17/12/2026, é um so e
+   * branco, do comeco ao fim ("usa o fundo sempre branco, se quiser usar
+   * alguma cor em algum momento que peça isso, aplique o dourado"): o texto
+   * vai em azul-marinho e a unica cor é o degrade dourado.
+   *
+   * As medidas sao as do quadro de 1080 de largura dos posts, por `--u` (um
+   * pixel do quadro), que a `.retro-quadro` tira da propria largura: no
+   * celular, o titulo de 124 do post sai com 43 px. Texto miudo tem piso,
+   * para ler no celular.
+   *
+   * Segurar o dedo pausa tudo: o CSS pelo `data-pausado` do dialogo, e o que
+   * anima por quadro (contadores, pontos, globo, as trocas) pelo contexto de
+   * pausa.
+   *
+   * --f-titulo: 1a linha do titulo; --f-acento: o destaque; --f-falada: a
+   * palavra que acende na legenda.
+   */
+  .retro {
+    font-variant-numeric: tabular-nums;
+    /* O grao leve do fundo, como papel impresso. A opacidade vai no proprio
+       SVG: assim ele mistura no fundo na hora de pintar, sem uma camada a mais
+       por cima de tudo. */
+    --retro-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+    --f-texto: #111729;
+    --f-apoio: #6b7589;
+    --f-titulo: #6b7589;
+    --f-acento: linear-gradient(180deg, #111729, #111729);
+    --f-falada: #a07a45;
+    --f-numero: linear-gradient(180deg, #111729, #2b3d63);
+    --f-trilho: rgb(17 23 41 / 0.08);
+    --f-luz: radial-gradient(120% 80% at 50% 38%, #ffffff 0%, #fbfaf7 55%, #f1efea 100%);
+    --f-ouro: linear-gradient(135deg, #f0c991 0%, #caa063 52%, #af8951 100%);
+    color: var(--f-texto);
+  }
+
+  /* Frase grande sem palavra sozinha na ultima linha: os titulos equilibram as
+     linhas, e o texto corrido evita a viuva. */
+  .retro h2 {
+    text-wrap: balance;
+  }
+
+  .retro p {
+    text-wrap: pretty;
+  }
+
+  .retro[data-pausado] *,
+  .retro[data-pausado] *::before,
+  .retro[data-pausado] *::after {
+    animation-play-state: paused !important;
+  }
+
+  /* O fundo, um so do comeco ao fim: a luz suave a 38% da altura e o grao. As
+     telas passam por cima dele sem trocar a cor. */
+  .retro-fundo {
+    position: absolute;
+    inset: 0;
+    background-image: var(--retro-grao), var(--f-luz);
+    background-size: 240px 240px, 100% 100%;
+    background-blend-mode: overlay, normal;
+  }
+
+  /*
+   * As pecas que viajam de uma tela para a outra (`data-par` no componente):
+   * um vidro ou um bloco de ouro que sai do lugar de uma peca e vira a peca da
+   * tela seguinte. Sem `backdrop-filter`: em movimento ele custaria um
+   * desfoque por quadro, e no branco ninguem ve a diferenca.
+   */
+  .retro-morfo {
+    position: absolute;
+    pointer-events: none;
+  }
+  .retro-morfo.vidro {
+    background: rgb(255 255 255 / 0.72);
+    box-shadow:
+      0 10px 28px rgb(17 23 41 / 0.14),
+      0 2px 6px rgb(17 23 41 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 0 0 1px rgb(17 23 41 / 0.06);
+  }
+  .retro-morfo.ouro {
+    background: var(--f-ouro);
+    box-shadow: 0 14px 34px rgb(175 137 81 / 0.35);
+  }
+
+  /* O quadro: a largura do post. `--u` é um pixel do quadro de 1080. */
+  .retro-quadro {
+    container-type: inline-size;
+    --u: calc(100cqi / 1080);
+  }
+
+  /* ---- letra ---- */
+  .retro-l1 {
+    font-weight: 600;
+    font-size: calc(64 * var(--u));
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--f-titulo);
+  }
+
+  /* O destaque: a maior coisa da tela. `--t` é o tamanho no quadro (124 por
+     padrao); frase longa desce para caber. */
+  .retro-l2 {
+    font-weight: 800;
+    font-size: calc(var(--t, 124) * var(--u));
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+  }
+
+  /* A cor do destaque vai em cada palavra, e nao no titulo: `background-clip`
+     no pai nao acompanha um filho que se move.
+     O `background-clip: text` so pinta dentro da caixa, e o espacamento de
+     -0.05em deixa a ponta da ultima letra fora dela: o "0" de "0 km", o "S" de
+     "GS" saiam cortados (pedido de 17/12/2026). A folga dos lados, devolvida
+     pela margem negativa, cobre a ponta sem mexer no lugar de nada. */
+  .retro-acento {
+    padding: 0.08em 0.06em 0.14em;
+    margin: -0.08em -0.06em -0.14em;
+    background: var(--f-acento);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .retro-legenda {
+    font-weight: 600;
+    font-size: calc(54 * var(--u));
+    line-height: 1.22;
+    letter-spacing: -0.012em;
+  }
+
+  .retro-falada {
+    color: var(--f-falada);
+  }
+
+  .retro-corpo {
+    font-weight: 500;
+    font-size: max(14px, calc(36 * var(--u)));
+    line-height: 1.35;
+    color: var(--f-apoio);
+  }
+
+  .retro-etiqueta {
+    font-weight: 600;
+    font-size: max(11px, calc(24 * var(--u)));
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .retro-aviso {
+    font-weight: 500;
+    font-size: max(10.5px, calc(25 * var(--u)));
+    line-height: 1.4;
+    color: var(--f-apoio);
+  }
+
+  /* O numero grande, como o relogio da tela bloqueada: azul-marinho que clareia
+     para baixo; `.ouro`, o degrade dourado da marca, puxado para o meio para
+     ler no branco. */
+  .retro-numero {
+    /* A folga dos lados pelo mesmo motivo do `.retro-acento`: o ultimo
+       digito saia cortado. */
+    padding: 0.06em 0.06em 0.1em;
+    margin-inline: -0.06em;
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    background: var(--f-numero);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .retro-numero.ouro {
+    background: linear-gradient(180deg, #f0c991 -20%, #caa063 48%, #af8951 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  /* ---- o vidro ----
+     O vidro de papel dos posts nos fundos claros: no branco, um veu branco
+     com a sombra azul-marinho bem leve e a letra azul-marinho. */
+  .retro-vidro {
+    --raio: 20px;
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--raio);
+    background: rgb(255 255 255 / 0.55);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow:
+      0 10px 28px rgb(17 23 41 / 0.13),
+      0 2px 6px rgb(17 23 41 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 0 0 1px rgb(17 23 41 / 0.06);
+    color: #111729;
+  }
+  /* O aro: a luz bate em cima a esquerda e escorre pela borda. */
+  .retro-vidro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      140deg,
+      rgb(255 255 255 / 0.95) 0%,
+      rgb(255 255 255 / 0.28) 16%,
+      rgb(255 255 255 / 0) 40%,
+      rgb(255 255 255 / 0) 64%,
+      rgb(255 255 255 / 0.26) 86%,
+      rgb(255 255 255 / 0.7) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  /* O brilho da superficie. */
+  .retro-vidro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(130% 80% at 26% -20%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 52%),
+      radial-gradient(90% 60% at 82% 124%, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 60%);
+    box-shadow:
+      inset 0 0 14px rgb(255 255 255 / 0.1),
+      inset 0 -6px 12px rgb(255 255 255 / 0.05);
+  }
+  .retro-vidro > * {
+    position: relative;
+    z-index: 1;
+  }
+  .retro-vidro.ouro {
+    background: linear-gradient(
+      135deg,
+      rgb(240 201 145 / 0.94) 0%,
+      rgb(202 160 99 / 0.86) 50%,
+      rgb(175 137 81 / 0.9) 100%
+    );
+    color: #111729;
+    box-shadow:
+      0 10px 28px rgb(175 137 81 / 0.3),
+      0 4px 12px rgb(202 160 99 / 0.32),
+      inset 0 1px 0 rgb(255 246 228 / 0.85),
+      inset 0 -1px 0 rgb(141 105 54 / 0.35),
+      inset 0 0 0 1px rgb(255 246 228 / 0.3);
+  }
+  .retro-vidro.ouro::after {
+    background: radial-gradient(130% 90% at 24% -24%, rgb(255 246 228 / 0.55), rgb(255 255 255 / 0) 55%);
+  }
+  .retro-vidro.capsula {
+    --raio: 999px;
+  }
+
+  /* O chip: capsula de vidro com o ponto dourado. */
+  .retro-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.62em 1.05em 0.62em 0.78em;
+    font-weight: 600;
+    font-size: max(13px, calc(32 * var(--u)));
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .retro-chip > i {
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--f-ouro);
+  }
+
+  /* O botao em capsula. */
+  .retro-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    padding: 0.95em 1.6em;
+    font-weight: 600;
+    font-size: max(16px, calc(34 * var(--u)));
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  /* O reflexo que atravessa o botao dourado do fim. */
+  .retro-brilho {
+    overflow: hidden;
+  }
+  .retro-brilho > .retro-reflexo {
+    position: absolute;
+    inset: -20% auto -20% 0;
+    z-index: 3;
+    width: 46%;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.38), rgb(255 255 255 / 0));
+    animation: retro-reflexo 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite both;
+  }
+
+  /* ---- movimento ---- */
+  .retro-peca {
+    animation: retro-entrar 0.75s var(--ease-suave) both;
+  }
+
+  .retro-palavra {
+    display: inline-block;
+    animation: retro-palavra 0.6s var(--ease-suave) both;
+  }
+
+  .retro-mola {
+    animation: retro-mola 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .retro-simbolo {
+    animation: retro-simbolo 1.1s var(--ease-suave) both;
+  }
+
+  .retro-escrita {
+    animation: retro-escrita 0.9s var(--ease-macia) both;
+  }
+
+  .retro-barra-y {
+    animation: retro-crescer-y 0.8s var(--ease-suave) both;
+    transform-origin: bottom;
+  }
+
+  .retro-barra-x {
+    animation: retro-crescer-x 0.9s var(--ease-suave) both;
+  }
+
+  .retro-girar {
+    animation: retro-girar 90s linear infinite;
+  }
+
+  .retro-estrada {
+    width: calc(100% + 96px);
+    background-image: repeating-linear-gradient(90deg, currentColor 0 48px, transparent 48px 96px);
+    animation: retro-estrada 0.42s linear 4 both;
+  }
+
+  .retro-chegar {
+    animation: retro-chegar 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* As rodas do veiculo giram na chegada e param com ele: mesma duracao e
+     mesma curva do `retro-chegar`. */
+  .retro-roda {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: retro-roda 1.5s cubic-bezier(0.22, 1, 0.36, 1) var(--dl, 0ms) both;
+  }
+
+  .retro-flutuar {
+    animation: retro-flutuar 5s ease-in-out infinite;
+  }
+
+  .retro-pulso {
+    animation: retro-pulso 0.7s var(--ease-macia) both;
+  }
+}
+
+/**
+ * Depois da primeira troca de aba no /portal, as entradas em cascata de dentro
+ * das abas ficam paradas: a aba entra inteira pela `animate-trocar-aba`, e
+ * repetir a cascata de cada bloco a cada troca faria a tela levar quase um
+ * segundo para assentar. Ver `AreaDasAbas`.
+ *
+ * Fora de camada de proposito: precisa vencer os utilitarios
+ * (`animate-surgir`, `escalonar`), que moram em `@layer utilities`. So mira os
+ * descendentes — a animacao da propria aba continua.
+ */
+[data-sem-entrada] :is(.animate-surgir, .escalonar > *) {
+  animation: none;
 }
 
 /**
@@ -317,13 +1534,15 @@ body {
 }
 
 /**
- * Elevacao dos cartoes. Duas camadas puxadas para baixo, com spread negativo
- * segurando as laterais: a sombra le como peso na base, e nao como halo em
- * volta. Tingida de `tinta` — preto puro sobre branco esverdeia a borda.
+ * Elevacao. Duas camadas puxadas para baixo, com spread negativo segurando as
+ * laterais: a sombra le como peso na base, e nao como halo em volta. Tingida de
+ * `tinta` — preto puro sobre branco esverdeia a borda.
  *
- * Mora aqui, e nao em valor arbitrario no JSX, porque o cartao de saldo, o
- * `Cartao` e os cartoes de artigo compartilham a mesma elevacao; duplicada,
- * uma delas sairia do lugar no primeiro ajuste.
+ * **Nas telas do investidor, so para o que flutua** — o convite de avisos que
+ * paira sobre o conteudo. Os cartoes deixaram de usar: o chao virou branco, e
+ * cartao branco sobre branco se separa por uma borda fina cinza
+ * (`border-zinc-200`), plana, e nao por sombra. Sombra em cada cartao de uma
+ * pilha eram oito pedidos de atencao ao mesmo tempo.
  */
 @utility sombra-cartao {
   box-shadow:
@@ -339,26 +1558,110 @@ body {
 }
 
 /**
- * Brilho que passeia sobre o cabecalho. Fica aqui, e nao num valor arbitrario
- * no JSX, para conseguir referenciar o token direto: e o unico lugar do app
- * claro em que o `ciano` tem fundo escuro o bastante para aparecer.
+ * A linguagem das telas do investidor (redesenho de 22/10/2026).
+ *
+ * Minimalista e com cara de tecnologia: superficies claras separadas por luz e
+ * por um fio quase invisivel, e as pecas escuras — o painel do saldo, o
+ * resultado do simulador, o hero sem foto — com uma luz azul vinda do canto e
+ * uma grade fina por baixo, como um painel de instrumentos. Tudo em `rgb()`
+ * por extenso, pelo motivo de sempre: cor resolvida em CSS proprio nao some
+ * quando o navegador nao entende a funcao do meio.
  */
-@utility brilho-ciano {
+
+/** O cartao: um cinza bem claro (a `nevoa`) sobre o chao branco, sem borda e
+    sem sombra — é o tom que o separa do chao. Regra pedida para toda peca
+    clara do investidor (25/11/2026; antes era branco com borda `zinc-200`), e
+    uma regra so é o que faz as telas parecerem do mesmo produto.
+
+    Dentro dele, o que precisa se destacar é branco — a opcao do simulador, o
+    campo de senha, a trilha do filtro —, e o que acende no hover usa a
+    `nevoa-funda`, um grau abaixo. Em `rgb()` por extenso, como as outras cores
+    resolvidas aqui: a cor chega mesmo quando o navegador nao entende a funcao
+    do meio. */
+@utility superficie {
+  background-color: rgb(244 246 250);
+}
+
+/** A luz azul que entra pelo canto de cima a direita das pecas escuras. Morre
+    antes da metade: o resto fica no `tinta` chapado, e é o contraste entre os
+    dois que da profundidade. */
+@utility luz-azul {
   background-image: radial-gradient(
-    45% 140% at 25% 15%,
-    /* 18%, e nao 38%: com o degrade escuro por baixo, era este brilho que
-       devolvia a claridade que se queria tirar da faixa. */
-      rgba(23, 249, 255, 0.18),
-    transparent 72%
+    110% 85% at 100% 0%,
+    rgb(0 91 197 / 0.6) 0%,
+    rgb(0 91 197 / 0.22) 36%,
+    rgb(0 20 73 / 0) 68%
+  );
+}
+
+/** O brilho ciano no pé esquerdo — o acento que so existe no escuro, bem
+    discreto: 14%, senao ele lava o canto de verde-agua. */
+@utility luz-ciano {
+  background-image: radial-gradient(
+    55% 60% at 0% 100%,
+    rgb(23 249 255 / 0.14) 0%,
+    rgb(23 249 255 / 0) 70%
   );
 }
 
 /**
- * O mesmo brilho, no canto oposto.
+ * O fundo da aba do simulador: preto, com o azul abrindo no meio e fechando
+ * em preto nas bordas, e duas luzes nos cantos — ciano embaixo a esquerda,
+ * ceu em cima a direita. É a unica tela toda escura do investidor, por
+ * pedido: a conta do aporte como vitrine.
  *
- * Ele substitui o fim claro que o degrade tinha ali: uma parada de cor termina
- * em parede — a faixa inteira ficava lavada de azul-claro no canto —, enquanto
- * o radial acende e apaga sozinho, do mesmo jeito que o de cima.
+ * Tres radiais empilhadas, em `rgb()` por extenso como os outros degrades
+ * daqui. A do meio é a principal; as outras duas sao fracas de proposito —
+ * luz, e nao mancha.
+ */
+@utility fundo-simulador {
+  background-color: #000000;
+  background-image:
+    radial-gradient(
+      ellipse 80% 55% at 50% 30%,
+      rgb(0 91 197 / 0.85) 0%,
+      rgb(1 38 119 / 0.6) 32%,
+      rgb(0 20 73 / 0.25) 55%,
+      rgb(0 0 0 / 0) 74%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 12% 95%,
+      rgb(23 249 255 / 0.14) 0%,
+      rgb(0 0 0 / 0) 70%
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 92% 8%,
+      rgb(0 180 252 / 0.2) 0%,
+      rgb(0 0 0 / 0) 70%
+    );
+}
+
+/** A grade de tecnologia: linhas de 1px a 4,5% de branco, em quadrados de
+    28px, apagando para as bordas. É textura de instrumento, nao decoracao —
+    por isso tao fraca que so se nota de perto. */
+@utility grade-tech {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(
+    ellipse 95% 85% at 65% 15%,
+    #000 20%,
+    transparent 100%
+  );
+}
+
+/**
+ * Um brilho ciano no canto de baixo a direita do painel escuro do saldo.
+ *
+ * Fica aqui, e nao num valor arbitrario no JSX, para conseguir referenciar o
+ * desenho por nome, ao lado da `luz-carteira`. É um radial, e nao uma parada
+ * de degrade: a parada termina em parede e deixava o canto inteiro lavado de
+ * azul-claro, enquanto o radial acende e apaga sozinho. 18%, e nao mais: acima disso ele devolvia a claridade que se
+ * quis tirar da faixa.
+ *
+ * Tinha um gemeo no canto de cima, que passeava sobre o cabecalho. Saiu com o
+ * movimento: o cabecalho agora é chapado.
  */
 @utility brilho-ciano-canto {
   background-image: radial-gradient(
@@ -449,6 +1752,25 @@ body {
     rgba(0, 91, 197, 0.9) 0%,
     rgba(1, 38, 119, 0.68) 36%,
     rgba(0, 20, 73, 0) 85%
+  );
+}
+
+/**
+ * A luz do topo da carteira — o painel escuro do saldo, no /portal.
+ *
+ * Parente da `luz-canto` do login, de proposito: o app abre com a mesma
+ * atmosfera da porta por onde se entrou. Mas ela **sobe do pé**, e nao desce
+ * do alto: o painel encosta no cabecalho, que é `tinta` chapado, e uma luz
+ * entrando por cima desenharia uma linha onde os dois se encontram. Vinda de
+ * baixo, a borda de cima fica no mesmo tom do cabecalho e os dois viram uma
+ * peca só.
+ */
+.luz-carteira {
+  background-image: radial-gradient(
+    ellipse 85% 95% at 8% 108%,
+    rgba(0, 91, 197, 0.55) 0%,
+    rgba(1, 38, 119, 0.35) 40%,
+    rgba(0, 20, 73, 0) 75%
   );
 }
 
@@ -623,11 +1945,67 @@ samp {
   }
 }
 
+/**
+ * O anel de andamento: o arco cresce do zero ate a marca.
+ *
+ * Mesma ideia da `barra-ate`, em circulo: o traco do `<circle>` é um
+ * `dasharray` do tamanho da circunferencia, e o `dashoffset` diz quanto dele
+ * esta escondido. Quem usa passa a circunferencia em `--circunferencia` e o
+ * quanto fica escondido em `--sobra` — zero é o anel inteiro.
+ */
+@utility anel-ate {
+  stroke-dasharray: var(--circunferencia);
+  stroke-dashoffset: var(--sobra, var(--circunferencia));
+  animation: anel-ate 1.1s var(--ease-suave) both;
+}
+
+@keyframes anel-ate {
+  from {
+    stroke-dashoffset: var(--circunferencia);
+  }
+  to {
+    stroke-dashoffset: var(--sobra, var(--circunferencia));
+  }
+}
+
 /*
  * Havia aqui uma `sombra-suave`, mais clara, so para a tela da obra: o fundo
  * cinza dela ja separa as camadas, e a elevacao cheia parecia demais. Na tela
  * inteira era o contrario — o app passou a ter duas profundidades para a mesma
  * coisa, e os cartoes da obra nao pareciam os mesmos do `/portal`.
  *
- * A obra usa `sombra-cartao`, como todo o resto. Uma elevacao só no app.
+ * Hoje nenhum cartao do investidor usa sombra: todos levam a mesma borda fina
+ * cinza sobre o chao branco — ver a nota em `sombra-cartao`. Uma regra só.
  */
+
+/*
+ * O chao do desktop vai ate o pé da tela e passa por tras da barra de
+ * rolagem. O `body` nao estica (o Lenis o deixa com altura automatica), entao
+ * quem pinta é o `html`, e só quando a moldura do desktop esta na pagina —
+ * o login e o /admin continuam com o fundo deles.
+ */
+@keyframes mesa-tracar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mesa-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (width >= 64rem) {
+  html:has(.mesa-moldura[data-tema="escuro"]) {
+    background: #070a10;
+    color-scheme: dark;
+    scrollbar-color: rgb(255 255 255 / 0.16) #070a10;
+  }
+
+  html:has(.mesa-moldura[data-tema="claro"]) {
+    background: #f3f4f7;
+    color-scheme: light;
+    scrollbar-color: rgb(12 18 32 / 0.2) #f3f4f7;
+  }
+}

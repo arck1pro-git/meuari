@@ -1,6 +1,7 @@
 import { listarAgendamentos, type Agendado } from "@/lib/admin/agendamentos";
 import { DIAS_DA_SEMANA } from "@/lib/admin/dias-da-semana";
 import { consultar } from "@/lib/db";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 import { acaoRemoverAgendamento } from "../../acoes";
 import { BotaoExcluir } from "../[tabela]/botao-excluir";
 
@@ -37,7 +38,9 @@ function emPalavras(a: Agendado): string {
 /** Os investidores, para o `<select>` dos formularios de aviso. */
 export async function investidoresParaAviso() {
   return consultar<{ id: string; nome: string }>(
-    `select id, nome from usuarios where tipo = 'investidor' order by nome`,
+    `select id, nome from usuarios
+      where tipo = 'investidor' and ${semDemonstracao("id")}
+      order by nome`,
   );
 }
 

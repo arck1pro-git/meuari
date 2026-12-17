@@ -1,6 +1,7 @@
 import "server-only";
 import { consultar } from "@/lib/db";
 import type { Periodo } from "@/lib/admin/periodo";
+import { semDemonstracao } from "@/lib/admin/demonstracao";
 
 /**
  * As consultas da tela de Acessos do painel.
@@ -45,7 +46,7 @@ export const TETO_DE_SESSOES = 300;
  * O `where` de todas as consultas da tela, com os mesmos quatro parametros.
  *
  * Os limites sao convertidos para `timestamptz` **antes** da comparacao —
- * `$1::date at time zone $3` é o instante da meia-noite de Brasilia daquele
+ * `$1::date::timestamp at time zone $3` é o instante da meia-noite de Brasilia daquele
  * dia. O caminho oposto (`criado_em at time zone $3)::date = $1`) daria o mesmo
  * resultado e jogaria fora o indice `acessos_recentes`, porque a coluna estaria
  * dentro de uma funcao.
@@ -54,9 +55,10 @@ export const TETO_DE_SESSOES = 300;
  * entra inteiro, com as 23h59 dele.
  */
 const RECORTE = `
-  where a.criado_em >= ($1::date at time zone $3)
-    and a.criado_em <  (($2::date + 1) at time zone $3)
+  where a.criado_em >= ($1::date::timestamp at time zone $3)
+    and a.criado_em <  (($2::date + 1)::timestamp at time zone $3)
     and ($4::uuid is null or a.usuario_id = $4)
+    and ${semDemonstracao("a.usuario_id")}
 `;
 
 /** Uuid vindo da URL. Qualquer outra coisa vira "todos". */
@@ -282,6 +284,64 @@ export async function pessoasComAcesso(): Promise<
             coalesce(a.usuario_nome, 'Sem nome') as nome
        from acessos a
       where a.usuario_id is not null
+        and ${semDemonstracao("a.usuario_id")}
       order by 2`,
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Tela por tela
+// -----------------------------------------------------------------------------
+
+export type PaginaAberta = {
+  id: string;
+  usuarioId: string | null;
+  usuarioNome: string | null;
+  dia: string;
+  hora: string;
+  secao: string;
+  rota: string;
+  /** O nome da obra, quando a rota aponta para uma (`/obras/<id>`, `/etapas/<id>`, `/galeria/<id>`). */
+  empreendimento: string | null;
+  visivelMs: number | null;
+  dispositivo: string | null;
+  standalone: boolean | null;
+};
+
+/** Teto de linhas na lista de telas. Acima disso a tela avisa. */
+export const TETO_DE_PAGINAS = 300;
+
+/**
+ * Cada tela aberta, da mais recente para tras — o grao mais fino da tabela.
+ *
+ * A lista de sessoes diz por quais abas a pessoa passou; esta diz a que horas,
+ * em que ordem e **qual obra**: "quem viu as etapas do Mirante" em vez de
+ * "quem passou por Obras". A obra vem resolvida aqui, pelo id que a rota
+ * carrega no terceiro segmento. O `join` compara texto com texto de proposito:
+ * nem toda rota tem id ali (`/portal/historico` tem "historico"), e um `cast`
+ * para uuid falharia nessas linhas.
+ */
+export async function paginasAbertas(
+  periodo: Periodo,
+  usuario: string | null,
+): Promise<PaginaAberta[]> {
+  return consultar<PaginaAberta>(
+    `select a.id::text as id,
+            a.usuario_id::text as "usuarioId",
+            a.usuario_nome as "usuarioNome",
+            to_char(a.criado_em at time zone $3, 'YYYY-MM-DD') as dia,
+            to_char(a.criado_em at time zone $3, 'HH24:MI') as hora,
+            a.secao,
+            a.rota,
+            e.nome as empreendimento,
+            a.visivel_ms as "visivelMs",
+            a.dispositivo,
+            a.standalone
+       from acessos a
+       left join empreendimentos e on e.id::text = split_part(a.rota, '/', 3)
+       ${RECORTE}
+      order by a.criado_em desc
+      limit ${TETO_DE_PAGINAS}`,
+    valores(periodo, usuario),
   );
 }

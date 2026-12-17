@@ -64,7 +64,14 @@ function locaisDas(fotos: Foto[]) {
   );
 }
 
-export function Carrossel({ fotos }: { fotos: Foto[] }) {
+export function Carrossel({
+  fotos,
+  larga = false,
+}: {
+  fotos: Foto[];
+  /** A forma de capa no desktop: baixa e larga. Ver `GaleriaDaObra`. */
+  larga?: boolean;
+}) {
   const fila = useRef<HTMLDivElement>(null);
   const janela = useRef<HTMLDialogElement>(null);
   const filaAmpliada = useRef<HTMLDivElement>(null);
@@ -317,8 +324,26 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
          *
          * Sem `gap`: as fotos ficam encostadas, e o arraste passa de uma para a
          * outra sem faixa branca no meio.
+         *
+         * **O anel de foco vai para dentro** (`-outline-offset-2`). O de reserva
+         * do `globals.css` fica 2px para fora, e aqui fora é a borda do cartao,
+         * que corta com `overflow-hidden`: quem chegava pela tecla Tab nao via
+         * anel nenhum. O canto redondo é o do cartao, repetido na fila so para
+         * o anel acompanhar a curva — o recorte da foto continua o mesmo.
          */
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={`flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:-outline-offset-2 [&::-webkit-scrollbar]:hidden ${
+          fotos.length > 1
+            ? "rounded-t-3xl md:rounded-t-[20px]"
+            : "rounded-3xl md:rounded-[20px]"
+        }`}
+        /*
+         * O Lenis só deixa passar a roda que nao tem nada de vertical
+         * (`deltaY === 0`); qualquer resto vertical ele cancela e vira rolagem
+         * da pagina. O deslize de lado no trackpad quase sempre traz esse
+         * resto, e o gesto morria ali. Com a marca, gesto mais horizontal que
+         * vertical fica com o navegador; o vertical continua com o Lenis.
+         */
+        data-lenis-prevent-horizontal
         // Rolagem por teclado precisa de foco, e a fila é uma lista de imagens.
         tabIndex={0}
         role="group"
@@ -360,18 +385,18 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
                * layout enquanto o arquivo baixa.
                */
               width={1080}
-              height={1080}
-              className="aspect-square w-full animate-aparecer object-cover"
+              height={810}
+              /*
+               * 4:3 no celular e 16:10 do `sm` para cima: a foto é a vitrine
+               * da obra, e o quadrado de antes ocupava uma tela inteira de
+               * celular com uma imagem só. Como capa larga do desktop, mais
+               * baixa ainda. Sem veu por cima — o nome e os selos moram no
+               * cabecalho da tela, e a foto é so foto.
+               */
+              className={`aspect-[4/3] w-full animate-aparecer object-cover sm:aspect-[16/10] ${
+                larga ? "lg:aspect-[21/8]" : ""
+              }`}
               draggable={false}
-            />
-
-            {/* Só o veu, sem texto: quem ocupa esta faixa é o nome da obra e os
-                selos, que vivem no hero e nao rolam junto com as fotos. Vai a
-                3/5 da altura porque a legenda cresceu — abaixo disso, o selo de
-                cima cairia fora do escuro. */}
-            <span
-              aria-hidden
-              className="veu-foto pointer-events-none absolute inset-x-0 bottom-0 h-3/5"
             />
           </figure>
         ))}
@@ -379,13 +404,16 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
 
       {/* Fora da fila que rola: o botao fica parado no canto enquanto as fotos
           passam por baixo dele. A pastilha escura é o que o mantem legivel
-          tanto sobre ceu claro quanto sobre concreto. */}
+          tanto sobre ceu claro quanto sobre concreto.
+
+          A pastilha desenha 36px, e o `alvo-de-toque` estende o alvo a 44px
+          sem mudar o desenho: é o minimo de toque fora de texto corrido. */}
       <button
         type="button"
         onClick={ampliar}
         aria-label="Ver as fotos em tela cheia"
         title="Expandir"
-        className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl bg-tinta/40 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-tinta/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
+        className="toque alvo-de-toque absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl bg-tinta/40 text-white backdrop-blur-sm hover:bg-tinta/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         <IconeExpandir className="h-4.5 w-4.5" />
       </button>
@@ -410,7 +438,18 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
         // Esc fecha por fora do nosso botao — o carrossel de baixo precisa
         // acompanhar do mesmo jeito, com a mesma traducao de indice.
         onClose={acompanharAmpliacao}
-        className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 backdrop:bg-tinta/90 backdrop:backdrop-blur-sm open:animate-aparecer"
+        /*
+         * `data-lenis-prevent`: dentro da ampliacao a roda é do navegador. Sem
+         * isto o Lenis cancelava o gesto e rolava a pagina que esta atras do
+         * dialogo — ao fechar, a obra tinha andado sozinha. `overscroll-contain`
+         * segura o arraste de ricochete nas pontas.
+         *
+         * A entrada é o `abrir` (200ms), o tempo de um painel que abre: é
+         * resposta a um toque, e os 600ms do `aparecer` de bloco pareciam
+         * espera.
+         */
+        data-lenis-prevent
+        className="m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain border-0 bg-transparent p-0 backdrop:bg-tinta/90 backdrop:backdrop-blur-sm open:animate-abrir"
       >
         <div className="relative flex h-full flex-col justify-center">
           {/*
@@ -458,8 +497,13 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
                * Sem eventos, a barra volta a ser só pintura, e o toque atravessa
                * para quem esta embaixo. É o mesmo arranjo das camadas
                * decorativas do cabecalho.
+               *
+               * `gap-y-3`, e nao 2: cada atalho estende o alvo 6px para cima e
+               * para baixo (`alvo-de-toque`, ver `Atalho`), e 12px entre as
+               * linhas é o que deixa os alvos de uma linha encostarem nos da
+               * outra sem se cobrirem.
                */
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 flex max-h-28 flex-wrap gap-2 overflow-y-auto bg-linear-to-b from-tinta/70 to-transparent px-4 pt-4 pr-28 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 flex max-h-28 flex-wrap gap-x-2 gap-y-3 overflow-y-auto bg-linear-to-b from-tinta/70 to-transparent px-4 pt-4 pr-28 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {/*
                * "Todas" é um atalho como os outros, e nao um "limpar filtro"
@@ -495,7 +539,9 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
             tabIndex={0}
             role="group"
             aria-label="Fotos da obra"
-            className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            // O anel para dentro, como na fila de baixo: a fila vai de uma
+            // borda a outra da tela, e o anel de fora sairia dela dos lados.
+            className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:-outline-offset-2 [&::-webkit-scrollbar]:hidden"
           >
             {jaAmpliou &&
               visiveis.map((foto, i) => (
@@ -561,14 +607,17 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
 
           {/* Baixar e fechar, no mesmo canto e no mesmo desenho. O baixar vem
               primeiro na ordem de leitura e fica a esquerda do X — o X é o
-              ultimo botao da linha porque é o que encerra. */}
+              ultimo botao da linha porque é o que encerra.
+
+              Desenham 40px; o `alvo-de-toque` leva o alvo a 44px. Entre os
+              dois sobram 4px de folga, entao um toque nunca cai nos dois. */}
           <button
             type="button"
             onClick={baixar}
             disabled={baixando}
             aria-label="Baixar esta foto"
             title="Baixar"
-            className="absolute top-4 z-20 right-16 flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-progress disabled:opacity-50"
+            className="toque alvo-de-toque absolute top-4 z-20 right-16 flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-progress disabled:opacity-50"
           >
             <IconeBaixar className="h-5 w-5" />
           </button>
@@ -577,7 +626,7 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
             type="button"
             onClick={fechar}
             aria-label="Fechar"
-            className="absolute top-4 z-20 right-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="toque alvo-de-toque absolute top-4 z-20 right-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <IconeFechar className="h-5 w-5" />
           </button>
@@ -592,12 +641,35 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
         </div>
       </dialog>
 
-      {/* Os pontinhos so aparecem com mais de uma foto — com uma só, eles
-          seriam um controle para lugar nenhum. */}
-      {/* No canto direito, e nao no centro: o pé da foto é do nome da obra
-          agora, e os pontinhos centrados caiam em cima dele. */}
+      {/* O contador no canto da foto: "2 / 5" diz onde se esta sem ocupar a
+          imagem. So com mais de uma foto — com uma só nao ha o que contar. */}
       {fotos.length > 1 && (
-        <div className="absolute right-5 bottom-5 flex justify-end gap-2 sm:right-7 sm:bottom-6">
+        <p
+          aria-hidden
+          className="absolute bottom-3 left-3 rounded-full bg-tinta/45 px-2.5 py-1 text-[0.6875rem] font-medium text-white tabular-nums backdrop-blur-sm"
+        >
+          {atual + 1} / {fotos.length}
+        </p>
+      )}
+
+      {/*
+       * As miniaturas, embaixo da foto grande. Sao a navegacao da galeria:
+       * cada uma leva direto a sua foto, e a que esta na frente ganha o
+       * contorno em `tinta`. Substituem os pontinhos, que diziam "ha cinco
+       * fotos" sem dizer quais.
+       *
+       * Custam a imagem de cartao de cada foto, em `lazy`: as que ficam fora
+       * da fila so sao baixadas quando a fila rola ate elas. É um preco que
+       * a tela da obra paga de bom grado — a galeria é o que ela mostra.
+       */}
+      {fotos.length > 1 && (
+        <div
+          role="group"
+          aria-label="Miniaturas"
+          // A mesma marca da fila de cima: deslize de lado é do navegador.
+          data-lenis-prevent-horizontal
+          className="flex gap-2 overflow-x-auto border-t border-zinc-100 px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {fotos.map((foto, i) => (
             <button
               key={foto.id}
@@ -605,17 +677,31 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
               onClick={() => irPara(i)}
               aria-label={`Foto ${i + 1} de ${fotos.length}`}
               aria-current={i === atual}
-              // Bolinha cheia na atual, vazada nas outras — ●○○○. A que esta
-              // na frente cresce um pouco, o que da a leitura mesmo para quem
-              // nao distingue os dois tons.
-              // Sobre a foto, entao brancos: a bolinha marinho sumiria numa
-              // imagem escura.
-              className={`h-2 w-2 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              /*
+               * O anel em `tinta` diz qual foto esta na frente; o de foco é
+               * azul e afastado 2px, para os dois nao se confundirem quando a
+               * miniatura escolhida tambem tem o foco. O anel troca na hora —
+               * anel nao anima —, e so a opacidade acompanha o `toque`.
+               */
+              className={`toque relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl ring-2 focus:outline-none focus-visible:ring-azul focus-visible:ring-offset-2 ${
                 i === atual
-                  ? "scale-125 bg-white"
-                  : "bg-white/45 hover:bg-white/70"
+                  ? "ring-tinta"
+                  : "ring-transparent opacity-60 hover:opacity-100"
               }`}
-            />
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={foto.url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                // A caixa é fixa no CSS; as medidas so dizem a proporcao.
+                width={72}
+                height={56}
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
+            </button>
           ))}
         </div>
       )}
@@ -633,6 +719,10 @@ export function Carrossel({ fotos }: { fotos: Foto[] }) {
  * Pastilha branca chapada no escolhido, translucida nos outros — o mesmo par de
  * superficies do botao de fechar e das setas, que ja se sustenta sobre foto
  * clara e sobre foto escura sem precisar de moldura.
+ *
+ * Desenha 32px de altura, e o `alvo-de-toque` estende o alvo 6px para cima e
+ * para baixo, ate 44px — o minimo de toque. So na vertical, porque todo atalho
+ * ja passa de 44px de largura; de lado, os 8px do `gap-x-2` os separam.
  */
 function Atalho({
   rotulo,
@@ -652,15 +742,17 @@ function Atalho({
       aria-pressed={ativo}
       // `pointer-events-auto` devolve o clique só a pastilha: a barra em volta
       // é `pointer-events-none` para nao tapar os botoes do canto.
-      className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap backdrop-blur-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+      className={`toque alvo-de-toque pointer-events-auto relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap backdrop-blur-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         ativo
           ? "bg-white text-tinta"
           : "bg-white/15 text-white hover:bg-white/30"
       }`}
     >
       {rotulo}
+      {/* `neutral-500` no escolhido: o `400` sobre o branco dava 2,5:1, e a
+          contagem é texto que se le. */}
       <span
-        className={`tabular-nums ${ativo ? "text-neutral-400" : "text-white/55"}`}
+        className={`tabular-nums ${ativo ? "text-neutral-500" : "text-white/55"}`}
       >
         {quantas}
       </span>
@@ -677,6 +769,12 @@ function Atalho({
  *
  * A pastilha translucida com `backdrop-blur` é a mesma do botao de expandir e
  * do de fechar: sobre foto clara ou escura, ela se sustenta sem moldura.
+ *
+ * **Sem `toque`.** A seta se centra na altura com `-translate-y-1/2`, e o
+ * `toque` mexe na mesma propriedade `translate`: o hover apagaria a
+ * centralizacao e a seta pularia meia altura. Ela fica com a cor e com o
+ * aperto (`scale`), nos mesmos tempos do `toque` — 150ms na entrada, 120ms na
+ * saida, 90ms no aperto —, e sem subir 1px.
  */
 function Seta({
   lado,
@@ -696,7 +794,7 @@ function Seta({
       onClick={onClick}
       disabled={desabilitada}
       aria-label={esquerda ? "Foto anterior" : "Próxima foto"}
-      className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-all duration-200 hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 disabled:pointer-events-none disabled:opacity-25 md:flex ${
+      className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-[background-color,opacity,scale] duration-120 ease-ui hover:bg-white/30 hover:duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-white active:duration-90 motion-safe:active:scale-[0.985] disabled:pointer-events-none disabled:opacity-25 md:flex ${
         esquerda ? "left-4" : "right-4"
       }`}
     >

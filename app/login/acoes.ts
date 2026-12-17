@@ -62,7 +62,7 @@ export async function entrar(
    */
   if (!sessao) {
     await registrar({ acao: "login_recusado", detalhe: { email } });
-    return { erro: "E-mail ou senha invalidos.", email };
+    return { erro: "E-mail ou senha inválidos. Confira e tente de novo.", email };
   }
 
   // Entrou: o balde zera, senao quem erra quatro vezes e acerta na quinta

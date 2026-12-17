@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { IconeCarregando } from "@/app/(app)/portal/_componentes/icones";
 
 /**
  * O botao de enviar de qualquer formulario do painel, com o estado de gravando.
@@ -46,50 +47,16 @@ export function BotaoEnviar({
     >
       {pending ? (
         <span className="inline-flex items-center gap-2">
-          <Girando />
+          {/* Icone girando, e nao uma borda com `animate-spin`: a borda pede
+              um elemento quadrado de fundo transparente e, dentro de um botao
+              colorido, vira um anel de cor errada. O glifo é `currentColor` e
+              acompanha o texto do botao onde quer que ele esteja. */}
+          <IconeCarregando className="h-3.5 w-3.5 shrink-0 animate-spin" />
           {enviando}
         </span>
       ) : (
         children
       )}
     </button>
-  );
-}
-
-/**
- * O circulo girando.
- *
- * SVG de tracado, e nao uma borda com `animate-spin`: a borda exige um elemento
- * quadrado com fundo transparente, e dentro de um botao colorido ela vira um
- * anel de cor errada. Aqui o traco é `currentColor`, entao ele acompanha o texto
- * do botao onde quer que ele esteja.
- *
- * Quem pediu menos movimento no sistema recebe o circulo parado: a regra de
- * `prefers-reduced-motion` em `globals.css` zera a duracao de toda animacao, e
- * um spinner infinito é justamente o que ela existe para conter.
- */
-function Girando() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden
-      className="h-3.5 w-3.5 shrink-0 animate-spin"
-      fill="none"
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="6"
-        stroke="currentColor"
-        strokeWidth="2"
-        opacity="0.25"
-      />
-      <path
-        d="M14 8a6 6 0 0 0-6-6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }

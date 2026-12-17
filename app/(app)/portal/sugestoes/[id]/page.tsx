@@ -40,23 +40,29 @@ export default async function ArtigoPage({
   const imagem = capa(artigo);
 
   return (
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-6 pb-28 sm:px-8 md:pt-10 md:pb-12">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-6 pb-12 sm:px-8 md:pt-10">
+        {/* Link de texto, sem degrau no hover: so a cor responde. Com 20px de
+            altura, o `alvo-de-toque` estica o toque a 44px. */}
         <Link
           href="/portal"
-          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-marinho transition-colors hover:text-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
+          className="alvo-de-toque relative inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-marinho transition-colors hover:text-azul focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
         >
           <IconeSetaEsquerda className="h-4 w-4" />
           Voltar
         </Link>
 
-        <article className="animate-surgir">
+        {/* O texto num cartao cinza bem claro, como todo o app: sobre o
+            chao branco, é ele que da ao artigo uma margem de leitura, em vez
+            de o texto correr solto ate a borda da coluna. A pele e o canto sao
+            os do `Cartao` — `superficie`, 24px no celular e 20 no desktop. */}
+        <article className="superficie mt-6 animate-surgir rounded-3xl px-5 py-7 sm:px-10 sm:py-10 md:rounded-[20px]">
           {artigo.category && (
-            <p className="mt-6 text-xs font-semibold tracking-wide text-marinho uppercase">
+            <p className="mb-2 text-xs font-semibold tracking-wide text-marinho uppercase">
               {artigo.category}
             </p>
           )}
 
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-balance text-black sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-balance text-black sm:text-3xl">
             {artigo.title}
           </h1>
 
@@ -71,11 +77,15 @@ export default async function ArtigoPage({
             </time>
           )}
 
+          {/* A capa fica na primeira tela, logo abaixo do titulo: pedida com
+              prioridade alta, ela nao espera a fila das outras imagens. O
+              `aspect-16/9` ja reserva o lugar, sem largura e altura fixas. */}
           {imagem && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={imagem}
               alt=""
+              fetchPriority="high"
               className="mt-6 aspect-16/9 w-full rounded-2xl bg-neutral-100 object-cover"
             />
           )}

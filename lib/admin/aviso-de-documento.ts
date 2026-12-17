@@ -100,10 +100,9 @@ export async function avisarNovoDocumento(
        */
       titulo: `Novo documento em ${alvo.obra}`,
       /*
-       * O nome do arquivo mais onde ele esta. A segunda parte parece obvia e nao
-       * é: na tela da obra os documentos ficam atras de um botao flutuante
-       * (`BotaoDocumentos`), sem rotulo escrito — quem chega pelo aviso e nao
-       * souber disso ve a obra e nao ve o documento.
+       * O nome do arquivo mais onde ele esta: atras do botao "Documentos", no
+       * topo da tela da obra, ao lado do nome (`BotaoDocumentos`). Dizer o
+       * lugar poupa quem chega pelo aviso de procurar.
        */
       corpo: `${alvo.documento} já está nos documentos da obra.`,
       url: `/obras/${alvo.obraId}`,

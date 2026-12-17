@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  IconeFechar,
+  IconeLupa,
+  IconeOrdem,
+  IconeOrdemDesce,
+  IconeOrdemSobe,
+} from "@/app/(app)/portal/_componentes/icones";
 
 /**
  * A listagem de uma tabela do painel: busca, ordenacao e as linhas.
@@ -165,9 +172,7 @@ export function TabelaDeRegistros({
               aria-label="Limpar busca"
               className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-neutral-400 transition-colors duration-200 hover:bg-zinc-100 hover:text-tinta"
             >
-              <svg viewBox="0 0 20 20" aria-hidden className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-                <path d="M5 5l10 10M15 5L5 15" />
-              </svg>
+              <IconeFechar className="h-3.5 w-3.5" />
             </button>
           ) : (
             <kbd
@@ -315,37 +320,12 @@ export function TabelaDeRegistros({
 
 /** As duas setinhas da coluna: apagadas, ou a do sentido escolhido. */
 function SetaDeOrdem({ sentido }: { sentido: 1 | -1 | 0 }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      aria-hidden
-      className={`h-3 w-3 shrink-0 transition-opacity duration-200 ${
-        sentido === 0
-          ? "opacity-0 group-hover/ordem:opacity-50 group-focus-visible/ordem:opacity-50"
-          : "opacity-100"
-      }`}
-      fill="currentColor"
-    >
-      {sentido !== -1 && <path d="M6 2.5 9 6H3z" />}
-      {sentido !== 1 && <path d="M6 9.5 3 6h6z" />}
-    </svg>
-  );
-}
-
-function IconeLupa({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m20 20-4.2-4.2" />
-    </svg>
-  );
+  const className = `h-3 w-3 shrink-0 transition-opacity duration-200 ${
+    sentido === 0
+      ? "opacity-0 group-hover/ordem:opacity-50 group-focus-visible/ordem:opacity-50"
+      : "opacity-100"
+  }`;
+  if (sentido === 1) return <IconeOrdemSobe className={className} />;
+  if (sentido === -1) return <IconeOrdemDesce className={className} />;
+  return <IconeOrdem className={className} />;
 }

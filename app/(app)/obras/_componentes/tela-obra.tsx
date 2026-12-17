@@ -1,28 +1,28 @@
 import type { Obra } from "@/lib/portal/dados";
 import { BotaoDocumentos } from "./botao-documentos";
-import { Documentos } from "./documentos";
-import { FichaObra } from "./ficha-obra";
-import { HeroObra } from "./hero-obra";
-import { QuadrosDaObra } from "./quadros-obra";
+import { CabecalhoDaObra } from "./cabecalho-obra";
+import { GaleriaDaObra } from "./galeria-obra";
+import { PainelDeAndamento } from "./painel-andamento";
 import { SeletorDeObra } from "./seletor-obra";
 
 /**
- * A tela de uma obra: seletor, fotos, ficha e os projetos em quadros.
+ * A tela de uma obra: as fotos, o cabecalho com o botao de documentos, e o
+ * andamento em blocos.
  *
  * Vive fora das duas rotas que a desenham — `/obras`, que abre na primeira, e
  * `/obras/<id>`, que abre na escolhida. Uma redirecionar para a outra parecia
  * mais simples e nao era: o `redirect()` acontece depois de o cabecalho ja ter
- * sido enviado, entao o Next cai num `<meta refresh>` de um segundo, e o botao
- * mais usado do rodape ganharia uma piscada branca a cada toque.
+ * sido enviado, entao o Next cai num `<meta refresh>` de um segundo.
  *
- * Uma leitura corrida, e nao abas. O seletor de icones dividia a tela em partes
- * que ninguem escolhia — quem abre a obra quer ver a obra inteira —, e cada
- * troca escondia dois tercos do que ja estava carregado. A rolagem responde na
- * ordem em que se pergunta: que lugar é este, como ele esta, e os projetos um a
- * um.
+ * **A foto abre a tela.** Ela vem antes do nome, de borda a borda da coluna,
+ * como a capa de um lugar: primeiro se ve a obra, depois se le o que ela é.
+ * No desktop ela é larga e baixa (ver `larga`), para o nome e os numeros nao
+ * cairem abaixo da dobra. Logo abaixo, o nome com o botao de documentos ao
+ * lado e a linha que situa; entao o andamento, com o anel.
  *
- * Os papeis sao a excecao: vivem no botao flutuante, porque sao consulta
- * pontual e nao leitura.
+ * As etapas nao moram aqui: sao a aba Etapas, e o bloco do anel é a porta
+ * para ela. Os papeis ficam atras do botao no topo. É uma tela curta, de
+ * proposito — a obra de relance.
  */
 export function TelaDaObra({
   obra,
@@ -33,37 +33,23 @@ export function TelaDaObra({
   obras: { id: string; nome: string }[];
 }) {
   return (
-    /*
-     * Fundo cinza levissimo só nesta tela, e nao no app inteiro: aqui o
-     * conteudo é uma pilha de cartoes, e o cinza é o que faz cada um deles ler
-     * como superficie. Nas outras telas o fundo branco continua certo.
-     */
-    <main className="mx-auto w-full max-w-5xl flex-1 bg-[#F7F8FA] px-5 pt-5 pb-32 sm:px-8 md:pt-8 md:pb-12">
-      {/* Fora do `escalonar`: o seletor é a moldura da tela, e nao o primeiro
-          degrau do conteudo que entra. Com uma obra só ele nao aparece — nao ha
-          escolha a fazer. */}
+    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-12 sm:px-8 md:pt-6">
+      {/* Com uma obra só o seletor nao aparece — nao ha escolha a fazer. */}
       {obras.length > 1 && <SeletorDeObra obras={obras} atual={obra.id} />}
 
-      <div className="escalonar">
-        <section className="sombra-cartao overflow-hidden rounded-[20px] md:rounded-lg bg-white">
-          <HeroObra obra={obra} />
-        </section>
+      <GaleriaDaObra fotos={obra.imagens} larga className="animate-surgir" />
 
-        {/* A ficha logo abaixo das fotos, como a apresentacao do lugar: o
-            andamento e as datas. */}
-        <div className="mt-5">
-          <FichaObra obra={obra} />
-        </div>
-
-        <div className="mt-6">
-          <QuadrosDaObra etapas={obra.etapas} />
-        </div>
+      <div className="mt-6">
+        <CabecalhoDaObra
+          obra={obra}
+          acao={<BotaoDocumentos documentos={obra.documentos} />}
+        />
       </div>
 
-      {/* Fora do `escalonar`: ele é fixo na tela, e nao um degrau da pilha. */}
-      <BotaoDocumentos quantos={obra.documentos.length}>
-        <Documentos documentos={obra.documentos} />
-      </BotaoDocumentos>
+      <PainelDeAndamento
+        obra={obra}
+        className="mt-6 animate-surgir [animation-delay:120ms]"
+      />
     </main>
   );
 }

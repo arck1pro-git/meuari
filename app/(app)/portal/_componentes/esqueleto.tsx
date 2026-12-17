@@ -16,9 +16,12 @@ export function Esqueleto({ blocos = 3 }: { blocos?: number }) {
   return (
     <div aria-hidden className="animate-pulse space-y-6">
       {Array.from({ length: blocos }, (_, i) => (
+        // O canto dos cartoes que vao chegar (24px no celular, 20 no
+        // desktop): com outro raio, o bloco troca de forma na hora em que o
+        // conteudo entra.
         <div
           key={i}
-          className="h-32 rounded-2xl md:rounded-lg bg-tinta/[0.06]"
+          className="h-32 rounded-3xl bg-tinta/[0.06] md:rounded-[20px]"
           // O primeiro bloco é mais alto: no /portal ele é o cartao do saldo
           // mais o grafico, que juntos ocupam bem mais que um cartao de lista.
           style={i === 0 ? { height: "13rem" } : undefined}

@@ -2,42 +2,12 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { IconeFechar } from "../(app)/portal/_componentes/icones";
+import {
+  IconeCadeado,
+  IconeFechar,
+  IconePerfil,
+} from "../(app)/portal/_componentes/icones";
 import { FormularioLogin } from "./formulario";
-
-/* Traco e caixa dos icones do app — as mesmas do `icones.tsx` do portal. Estes
-   dois vivem aqui porque so a tela de entrada os usa. */
-const BASE = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.75,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-} as const;
-
-/** Busto em circulo: a conta de quem entra. */
-function IconePerfil({ className = "h-5 w-5" }) {
-  return (
-    <svg {...BASE} className={className}>
-      <circle cx="12" cy="9" r="3.5" />
-      <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
-      <circle cx="12" cy="12" r="9.25" />
-    </svg>
-  );
-}
-
-/** Cadeado fechado: a sessao protegida. */
-function IconeCadeado({ className = "h-5 w-5" }) {
-  return (
-    <svg {...BASE} className={className}>
-      <rect x="4" y="10" width="16" height="11" rx="2" />
-      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-      <path d="M12 15v2" />
-    </svg>
-  );
-}
 
 /*
  * O id do dialogo, compartilhado entre ele e os botoes que o abrem.
@@ -57,17 +27,19 @@ const ID = "dialogo-entrar";
  * antes da leitura. Havia um segundo, de seta, no fim — dois icones num botao
  * deste tamanho brigavam pela mesma frase.
  *
- * O ciano saiu do hover: sob o mouse o botao so cresce 3% e puxa um cinza de
- * nada. Mudar de cor é anunciar outra coisa; crescer é so dizer "sou clicavel",
- * que é o que um botao precisa responder.
+ * O ciano saiu do hover: mudar de cor é anunciar outra coisa. Sob o mouse o
+ * botao puxa um cinza de nada e responde com a `toque` de todo botao do app —
+ * sobe 1px no hover, afunda 1px e encolhe para 98,5% no press. Ja crescia 3%
+ * no hover; botao que cresce empurra o olho para fora do texto, e a resposta
+ * passou a ser a mesma das telas de dentro.
  *
- * A escala do hover e a do toque convivem porque o Tailwind emite `active`
- * depois de `hover`: com o botao apertado, o 0,98 vence o 1,03 e o gesto lê
- * como afundar.
+ * O press tambem escurece um tom (`active:bg-neutral-200`), e por cor, nao por
+ * `brightness`: a cor entra na transicao da `toque`, e é ela que continua
+ * dizendo "apertou" para quem pediu menos movimento, quando nada se desloca.
  *
- * `brightness-90` no toque, e nao uma cor fixa: o filtro escurece o que estiver
- * la — branco parado ou o cinza do hover —, entao o "apertou" fica igual nos
- * dois estados.
+ * Foco por `outline` branco, e nao `ring` com afastamento em `tinta`: a faixa
+ * do afastamento é pintada, e sobre a luz azul da capa — que nao é `tinta`
+ * chapado — ela aparecia como um aro escuro em volta do botao.
  */
 export function BotaoEntrar({ className = "" }: { className?: string }) {
   return (
@@ -77,7 +49,7 @@ export function BotaoEntrar({ className = "" }: { className?: string }) {
         const dialogo = document.getElementById(ID);
         if (dialogo instanceof HTMLDialogElement) dialogo.showModal();
       }}
-      className={`flex shrink-0 items-center gap-2.5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-tinta shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] transition-all duration-200 ease-[var(--ease-suave)] hover:scale-[1.03] hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-tinta active:scale-[0.98] active:brightness-90 ${className}`}
+      className={`toque flex shrink-0 items-center gap-2.5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-tinta shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:bg-neutral-200 ${className}`}
     >
       <IconePerfil className="h-4.5 w-4.5 shrink-0 text-marinho" />
       Acessar conta
@@ -122,10 +94,12 @@ export function DialogoEntrar({ proximo }: { proximo?: string }) {
 
   return (
     <>
+      {/* O nome do dialogo é o proprio titulo (`aria-labelledby`), e nao uma
+          copia dele num `aria-label`: uma frase só, num lugar só. */}
       <dialog
         id={ID}
         ref={dialogo}
-        aria-label="Entrar na sua conta"
+        aria-labelledby={`${ID}-titulo`}
         // Clique no fundo fecha; dentro do cartao, nao.
         onClick={(evento) => {
           if (evento.target === dialogo.current) dialogo.current?.close();
@@ -136,15 +110,22 @@ export function DialogoEntrar({ proximo }: { proximo?: string }) {
          * polegar alcanca a base e o mouse nao precisa disso. É o desenho da
          * folha de documentos da obra, para as duas superficies do app abrirem
          * do mesmo jeito.
+         *
+         * `overscroll-contain`: num celular deitado a folha passa da altura da
+         * tela e rola por dentro, e sem isto a rolagem que chega ao fim
+         * escorria para a capa atras dela.
          */
-        className="dialogo-entrar mt-auto mb-0 w-full max-w-md border-0 bg-white p-0 text-tinta shadow-[0_-12px_40px_-12px_rgba(0,20,73,0.45)] backdrop:bg-tinta/70 backdrop:backdrop-blur-sm open:animate-subir-folha sm:m-auto sm:rounded-[1.75rem] max-sm:rounded-t-[1.75rem]"
+        className="dialogo-entrar mt-auto mb-0 w-full max-w-md overscroll-contain border-0 bg-white p-0 text-tinta shadow-[0_-12px_40px_-12px_rgba(0,20,73,0.45)] backdrop:bg-tinta/70 backdrop:backdrop-blur-sm open:animate-subir-folha sm:m-auto sm:rounded-[1.75rem] max-sm:rounded-t-[1.75rem]"
       >
         <div className="relative p-7 sm:p-9">
+          {/* 44px de alvo, e nao 36: o X é o menor alvo da folha e o que o
+              polegar mais erra. A caixa cresceu para fora pelo canto, entao o
+              icone fica no mesmo ponto de antes (centro a 38px das bordas). */}
           <button
             type="button"
             onClick={() => dialogo.current?.close()}
             aria-label="Fechar"
-            className="absolute top-5 right-5 flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors duration-200 hover:bg-tinta/5 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            className="toque absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl text-neutral-400 hover:bg-tinta/5 hover:text-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
           >
             <IconeFechar className="h-4.5 w-4.5" />
           </button>
@@ -166,7 +147,10 @@ export function DialogoEntrar({ proximo }: { proximo?: string }) {
             className="h-8 w-auto"
           />
 
-          <h2 className="mt-6 text-2xl font-semibold tracking-tight text-tinta">
+          <h2
+            id={`${ID}-titulo`}
+            className="mt-6 text-2xl font-semibold tracking-tight text-tinta"
+          >
             Entrar na sua conta
           </h2>
 

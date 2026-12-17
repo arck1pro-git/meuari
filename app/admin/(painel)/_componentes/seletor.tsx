@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { IconeChevronBaixo } from "@/app/(app)/portal/_componentes/icones";
 
 /**
  * O seletor do painel — um `listbox` proprio, sem `<select>` nativo.
@@ -346,19 +347,10 @@ export function Seletor({
 /** A seta do gatilho, que vira ao abrir. */
 function Seta({ aberto }: { aberto: boolean }) {
   return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
+    <IconeChevronBaixo
       className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform duration-200 ${
         aberto ? "rotate-180" : ""
       }`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 8l4 4 4-4" />
-    </svg>
+    />
   );
 }

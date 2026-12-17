@@ -155,7 +155,15 @@ const nextConfig: NextConfig = {
        * `/arquivo` fica de fora de proposito: aquela rota define o proprio
        * `no-store` na resposta, e declarar aqui tambem sairia duplicado.
        */
-      ...["/portal", "/obras", "/perfil", "/simulador", "/galeria", "/admin"].map(
+      ...[
+        "/portal",
+        "/obras",
+        "/etapas",
+        "/perfil",
+        "/simulador",
+        "/galeria",
+        "/admin",
+      ].map(
         (raiz) => ({
           source: `${raiz}/:resto*`,
           headers: [

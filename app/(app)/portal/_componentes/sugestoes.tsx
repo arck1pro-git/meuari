@@ -52,20 +52,32 @@ export async function Sugestoes() {
               {/* A foto ocupa o cartao inteiro e o titulo mora dentro dela,
                   sem base branca embaixo. `bg-tinta` aparece quando o artigo
                   nao tem capa — ai o cartao é um retangulo escuro com o titulo,
-                  e nao um vazio. */}
+                  e nao um vazio.
+
+                  O cartao que é link: o canto dos outros cartoes, sem borda
+                  (a foto ja se separa do chao), sobe 2px (`toque-cartao`); a
+                  foto cresce 3%
+                  dentro dele (`toque-foto`), e a moldura nao cresce. Antes ela
+                  ia a 105% e o cartao tinha uma transicao de sombra sem sombra
+                  nenhuma para animar. */}
               <Link
                 href={`/portal/sugestoes/${artigo.id}`}
-                className="sombra-cartao hover:sombra-cartao-alta group relative block aspect-3/2 overflow-hidden rounded-2xl md:rounded-lg bg-tinta transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2"
+                className="toque-cartao group relative block aspect-3/2 overflow-hidden rounded-3xl bg-tinta focus:outline-none focus-visible:ring-2 focus-visible:ring-azul focus-visible:ring-offset-2 md:rounded-[20px]"
               >
                 {/* `<img>` e nao `next/image`: a capa vem de um host externo
                     que nao controlamos, e o otimizador recusa origem que nao
-                    esteja declarada no `next.config`. */}
+                    esteja declarada no `next.config`. `lazy`: o bloco fica no
+                    pé da tela, abaixo do historico. Sem largura e altura
+                    porque ocupa a moldura inteira, que ja reserva o lugar pelo
+                    `aspect-3/2`. */}
                 {imagem && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={imagem}
                     alt=""
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    className="toque-foto absolute inset-0 h-full w-full object-cover"
                   />
                 )}
 
@@ -80,9 +92,9 @@ export async function Sugestoes() {
                     é o link, e um botao dentro de um link é aninhamento invalido
                     e alvo de toque duplicado. Fundo branco solido porque ele
                     para em cima da foto, onde nao ha veu. */}
-                <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-tinta shadow-sm transition-colors duration-200 group-hover:bg-white">
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-tinta shadow-sm transition-colors duration-150 ease-ui group-hover:bg-white">
                   Ler artigo
-                  <IconeSetaDireita className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <IconeSetaDireita className="h-3.5 w-3.5 transition-transform duration-150 ease-ui motion-safe:group-hover:translate-x-[3px]" />
                 </span>
 
                 {/* A sombra no texto cobre o caso extremo: mancha clara bem no

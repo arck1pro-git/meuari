@@ -23,10 +23,12 @@ import { marcasDoEixo, topoLimpo } from "./escala";
 const PALETA = {
   claro: {
     linha: "#012677", // marinho
-    area: "rgba(1, 38, 119, 0.12)",
+    area: "rgba(0, 91, 197, 0.1)",
     capital: "rgba(1, 38, 119, 0.35)",
-    grade: "#ededed",
-    rotulo: "#737373",
+    // Grade fria e quase invisivel, rotulo num cinza-azulado — o mesmo par do
+    // grafico de barras, com o mesmo `#6b7280` que passa dos 4,5:1.
+    grade: "#e9edf4",
+    rotulo: "#6b7280",
     fundoPonto: "#ffffff",
   },
   escuro: {
@@ -128,17 +130,19 @@ export function GraficoProgresso({
 
   return (
     <div ref={container} className="relative">
+      {/* `touch-pan-y`: a vertical rola a pagina, a horizontal percorre os
+          meses — ver `GraficoRecebimentos`. */}
       <svg
         viewBox={`0 0 ${largura} ${ALTURA}`}
         width="100%"
         height={ALTURA}
-        className={`block touch-none rounded-lg focus:outline-none focus-visible:ring-2 ${
+        className={`block touch-pan-y rounded-lg focus:outline-none focus-visible:ring-2 ${
           tom === "escuro"
             ? "focus-visible:ring-white"
             : "focus-visible:ring-azul focus-visible:ring-offset-2"
         }`}
         role="img"
-        aria-label={`Evolucao do investimento de ${formatarCompetencia(
+        aria-label={`Evolução do investimento de ${formatarCompetencia(
           serie[0].competencia,
         )} a ${formatarCompetencia(ultimo.competencia)}. Saldo atual de ${formatarMoeda(
           ultimo.saldoFinal,
@@ -235,7 +239,7 @@ export function GraficoProgresso({
 
       {destacado && (
         <div
-          className="pointer-events-none absolute top-0 z-10 w-max max-w-[13rem] -translate-x-1/2 rounded-xl border border-tinta/12 bg-white px-3 py-2 shadow-lg"
+          className="pointer-events-none absolute top-0 z-10 w-max max-w-[13rem] -translate-x-1/2 rounded-2xl border border-tinta/[0.08] bg-white px-3.5 py-2.5 shadow-[0_16px_40px_-16px_rgba(0,20,73,0.35)]"
           style={{
             left: `clamp(5.5rem, ${(destacado.x / largura) * 100}%, calc(100% - 5.5rem))`,
           }}

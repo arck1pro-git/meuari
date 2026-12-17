@@ -30,12 +30,15 @@ export function FiltrosDeAcesso({
   pessoas,
   usuario,
   hoje,
+  base = "/admin/acessos",
 }: {
   periodo: Periodo;
   pessoas: { id: string; nome: string }[];
   usuario: string | null;
   /** Hoje em Brasilia — o teto do calendario. */
   hoje: string;
+  /** A tela que recebe o filtro: Acessos por padrao, ou Simulacoes. */
+  base?: string;
 }) {
   const router = useRouter();
 
@@ -50,7 +53,7 @@ export function FiltrosDeAcesso({
     if (u) busca.set("u", u);
 
     const query = busca.toString();
-    router.push(query ? `/admin/acessos?${query}` : "/admin/acessos");
+    router.push(query ? `${base}?${query}` : base);
   }
 
   return (

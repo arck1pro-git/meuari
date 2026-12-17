@@ -251,6 +251,100 @@ export async function getAportes(usuarioId: string): Promise<Aporte[]> {
   }));
 }
 
+/** Um contrato como a retrospectiva do ano precisa dele. */
+export type ContratoDaRetrospectiva = {
+  id: string;
+  modalidade: Modalidade;
+  /** `null` nos contratos antigos sem prazo registrado. */
+  prazoMeses: number | null;
+  /** A entrada e cada aditivo, do mais antigo para o mais novo. */
+  aportes: {
+    data: DataISO;
+    valor: number;
+    taxaMensal: number;
+    modalidade: Modalidade;
+  }[];
+  /** O que ja foi creditado deste contrato, lancado no /admin. */
+  creditos: { data: DataISO; valor: number }[];
+};
+
+/**
+ * Os contratos da pessoa agrupados um a um, com aportes e creditos.
+ *
+ * A retrospectiva faz a conta **por contrato**, e nao pela carteira junta: a
+ * regra da participacao ("a taxa nova vale para o capital inteiro dali em
+ * diante") vale dentro de um contrato, e misturar dois contratos mensais numa
+ * lista so faria a taxa de um alcancar o capital do outro. Por isso a consulta
+ * é propria, e nao o `getAportes` da carteira, que nao carrega o contrato.
+ *
+ * A posse esta no `where`, como em toda consulta daqui.
+ */
+export async function getContratosDaRetrospectiva(
+  usuarioId: string,
+): Promise<ContratoDaRetrospectiva[]> {
+  const [linhas, creditos] = await Promise.all([
+    consultar<{
+      contratoId: string;
+      prazoMeses: number | null;
+      data: DataISO;
+      valor: number;
+      taxaMensal: number;
+      modalidade: Modalidade;
+    }>(
+      `select c.id as "contratoId",
+              c.prazo_meses as "prazoMeses",
+              to_char(c.data, 'YYYY-MM-DD') as data,
+              c.valor::float8 as valor,
+              c.taxa::float8 as "taxaMensal",
+              c.modalidade
+         from contratos c
+        where c.usuario_id = $1
+
+        union all
+
+       select c.id,
+              c.prazo_meses,
+              to_char(a.data, 'YYYY-MM-DD'),
+              a.valor::float8,
+              coalesce(a.taxa, c.taxa)::float8,
+              c.modalidade
+         from aditivos a
+         join contratos c on c.id = a.contrato_id
+        where c.usuario_id = $1
+
+        order by data`,
+      [usuarioId],
+    ),
+    consultar<{ contratoId: string; data: DataISO; valor: number }>(
+      `select r.contrato_id as "contratoId",
+              to_char(r.data, 'YYYY-MM-DD') as data,
+              r.valor::float8 as valor
+         from recebimentos r
+         join contratos c on c.id = r.contrato_id
+        where c.usuario_id = $1
+        order by r.data`,
+      [usuarioId],
+    ),
+  ]);
+
+  const porId = new Map<string, ContratoDaRetrospectiva>();
+  for (const { contratoId, prazoMeses, ...aporte } of linhas) {
+    const contrato = porId.get(contratoId) ?? {
+      id: contratoId,
+      modalidade: aporte.modalidade,
+      prazoMeses,
+      aportes: [],
+      creditos: [],
+    };
+    contrato.aportes.push(aporte);
+    porId.set(contratoId, contrato);
+  }
+  for (const { contratoId, ...credito } of creditos) {
+    porId.get(contratoId)?.creditos.push(credito);
+  }
+  return [...porId.values()];
+}
+
 /**
  * Creditos ja pagos, lancados no /admin.
  *
@@ -646,29 +740,7 @@ export async function getObra(
         order by i.criado_em desc, i.nome`,
       [base.id, FUSO],
     ),
-    /*
-     * `documento` sai daqui como o caminho cru do bucket e é trocado pelo link
-     * da rota logo abaixo, na montagem — a coluna nunca chega ao navegador. Ver
-     * a nota no tipo `Etapa`.
-     */
-    /*
-     * A ordem é a de cadastro.
-     *
-     * `etapas.ordem` era um numero digitado no /admin e vinha na frente da data
-     * neste `order by`. Saiu porque era sempre a propria sequencia de cadastro,
-     * escrita a mao: as catorze etapas de hoje tem 1 a 14, e ordenar por
-     * `criado_em` devolve exatamente a mesma fila. A coluna continua no banco,
-     * dormente. Ver a nota em `lib/admin/tabelas.ts`.
-     */
-    consultar<Etapa>(
-      `select id, nome, percentual::float8 as percentual,
-              to_char(concluida_em, 'YYYY-MM-DD') as "concluidaEm",
-              observacao,
-              documento
-         from etapas where empreendimento_id = $1
-        order by criado_em`,
-      [base.id],
-    ),
+    etapasDe(base.id),
     /*
      * A data do ultimo movimento. `greatest` ignora nulo — obra sem etapa nem
      * foto cai na propria ficha, e so devolve vazio se nada disso existir.
@@ -696,16 +768,66 @@ export async function getObra(
     ...base,
     documentos: comDocumentos,
     imagens: comImagens.map(comLocal),
-    /*
-     * O caminho no bucket sai daqui e o link da rota entra no lugar. A troca
-     * é nesta linha, e nao no SQL, pelo mesmo motivo de `pelaRota`: a coluna
-     * guarda o caminho, a tela precisa de um endereco, e quem converte um no
-     * outro é o codigo que sabe onde a rota mora.
-     */
-    etapas: etapas.map((etapa) => ({
-      ...etapa,
-      documento: etapa.documento ? `/arquivo/etapa/${etapa.id}` : null,
-    })),
+    etapas,
     atualizadoEm: movimento[0]?.atualizadoEm ?? null,
   };
+}
+
+/**
+ * As etapas de um empreendimento, na ordem de cadastro, com o documento ja
+ * como link da rota.
+ *
+ * `etapas.ordem` era um numero digitado no /admin e vinha na frente da data
+ * neste `order by`. Saiu porque era sempre a propria sequencia de cadastro,
+ * escrita a mao: as catorze etapas de hoje tem 1 a 14, e ordenar por
+ * `criado_em` devolve exatamente a mesma fila. A coluna continua no banco,
+ * dormente. Ver a nota em `lib/admin/tabelas.ts`.
+ *
+ * `documento` sai do banco como o caminho cru do bucket e é trocado pelo link
+ * da rota aqui, na montagem — a coluna nunca chega ao navegador. A troca é
+ * neste codigo, e nao no SQL, pelo mesmo motivo de `pelaRota`: a coluna guarda
+ * o caminho, a tela precisa de um endereco, e quem converte um no outro é o
+ * codigo que sabe onde a rota mora. Ver a nota no tipo `Etapa`.
+ *
+ * Sem checagem de posse: quem chama ja conferiu que a obra é da pessoa.
+ */
+async function etapasDe(empreendimentoId: string): Promise<Etapa[]> {
+  const linhas = await consultar<Etapa>(
+    `select id, nome, percentual::float8 as percentual,
+            to_char(concluida_em, 'YYYY-MM-DD') as "concluidaEm",
+            observacao,
+            documento
+       from etapas where empreendimento_id = $1
+      order by criado_em`,
+    [empreendimentoId],
+  );
+  return linhas.map((etapa) => ({
+    ...etapa,
+    documento: etapa.documento ? `/arquivo/etapa/${etapa.id}` : null,
+  }));
+}
+
+/**
+ * So as etapas de uma obra da pessoa, com o nome dela — o que a aba Etapas
+ * mostra.
+ *
+ * A mesma checagem de posse de `getObra`, sem as fotos e os documentos: a
+ * `getObra` assina a URL de cada foto no Supabase, e pagar isso numa tela que
+ * nao mostra foto nenhuma seria custo a toa. Id de outro investidor, ou
+ * inventado, volta `null` — e a pagina responde 404.
+ */
+export async function getEtapasDaObra(
+  usuarioId: string,
+  empreendimentoId: string,
+): Promise<{ id: string; nome: string; etapas: Etapa[] } | null> {
+  const [base] = await consultar<{ id: string; nome: string }>(
+    `select distinct e.id, e.nome
+       from empreendimentos e
+       join contratos c on c.empreendimento_id = e.id
+      where c.usuario_id = $1 and e.id = $2`,
+    [usuarioId, empreendimentoId],
+  );
+  if (!base) return null;
+
+  return { ...base, etapas: await etapasDe(base.id) };
 }

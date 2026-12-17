@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  IconeAcessos,
   IconeGaleria,
   IconeInvestimento,
   IconeLocal,
   IconeMais,
   IconeObra,
+  IconeOlho,
+  IconePainel,
   IconePasta,
   IconePessoa,
   IconePorcentagem,
+  IconeSair,
+  IconeSimulador,
   IconeSino,
   IconeTransparencia,
 } from "@/app/(app)/portal/_componentes/icones";
@@ -105,10 +110,12 @@ export function BarraAdmin({
           aria-label="Seções do painel"
           className="min-h-0 flex-1 overflow-y-auto px-2 pt-4 pb-3 [scrollbar-width:thin] md:px-3"
         >
-          {/* Fora dos grupos: nem o Dashboard nem os Acessos sao tabelas, e o
-              `agrupar` trabalha sobre os slugs de `TABELAS`. Em cima porque as
-              duas sao telas de leitura — o painel abre numa, e a outra responde
-              a pergunta vizinha: como o portal esta sendo usado. */}
+          {/* Fora dos grupos: Dashboard, Acessos, Simulacoes e Retrospectiva
+              nao sao tabelas, e o `agrupar` trabalha sobre os slugs de
+              `TABELAS`. Em cima porque as quatro sao telas de leitura — o
+              painel abre numa, e as outras respondem as perguntas vizinhas:
+              como o portal esta sendo usado, o que as pessoas andam simulando
+              e quem viu a retrospectiva do ano. */}
           <ul className="space-y-1">
             <li>
               <ItemDaColuna
@@ -127,6 +134,24 @@ export function BarraAdmin({
                    atrapalha: `usePathname` devolve só o caminho, entao
                    `?d=7&u=…` nao entra na comparacao. */
                 aberta={rota === "/admin/acessos"}
+              />
+            </li>
+            <li>
+              <ItemDaColuna
+                href="/admin/simulacoes"
+                rotulo="Simulações"
+                Icone={IconeSimulador}
+                aberta={rota === "/admin/simulacoes"}
+              />
+            </li>
+            <li>
+              {/* Quem viu a retrospectiva do ano e quem assistiu ate o fim. O
+                  olho é "quem viu", que é a pergunta da tela. */}
+              <ItemDaColuna
+                href="/admin/retrospectiva"
+                rotulo="Retrospectiva"
+                Icone={IconeOlho}
+                aberta={rota === "/admin/retrospectiva"}
               />
             </li>
           </ul>
@@ -185,7 +210,7 @@ export function BarraAdmin({
               title="Sair"
               className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-xs font-semibold text-white/80 transition-colors duration-200 hover:border-white/25 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <IconeSairPorta className="h-4 w-4 shrink-0" />
+              <IconeSair className="h-4 w-4 shrink-0" />
               <span className="hidden md:block">Sair</span>
             </button>
           </form>
@@ -266,78 +291,5 @@ function ItemDaColuna({
         </>
       )}
     </Link>
-  );
-}
-
-/**
- * Quadros: o Dashboard. Local, como o da porta — só o painel usa.
- *
- * Grade de quatro, e nao um grafico: os quadros dizem "tela com varios blocos",
- * que é o que a inicial é. Um icone de grafico competiria com o
- * `IconePorcentagem` das etapas e com o `IconeInvestimento` dos recebimentos,
- * que ja sao os dois mais parecidos da coluna.
- */
-function IconePainel({ className = "h-5 w-5" }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
-    </svg>
-  );
-}
-
-/**
- * Pulso: os Acessos. Local, como os outros dois — só o painel usa.
- *
- * Uma linha de atividade, e nao um olho nem um relogio. O olho lê como
- * vigilancia, que nao é o que a tela faz; o relogio ja é a leitura do
- * `IconeRelogio` do portal. O pulso diz "movimento ao longo do tempo", que é o
- * assunto: quando as pessoas entram e por quanto tempo ficam.
- */
-function IconeAcessos({ className = "h-5 w-5" }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M3 12h3.5l2.5-6 3.5 12 2.5-6H21" />
-    </svg>
-  );
-}
-
-/** Porta com seta: encerrar a sessao. Local — só o painel usa. */
-function IconeSairPorta({ className = "h-5 w-5" }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M14 20H6.5A1.5 1.5 0 0 1 5 18.5v-13A1.5 1.5 0 0 1 6.5 4H14" />
-      <path d="M16 8.5 19.5 12 16 15.5" />
-      <path d="M19.5 12H10" />
-    </svg>
   );
 }

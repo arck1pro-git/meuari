@@ -1,15 +1,17 @@
 import { Barra, BlocoVazio } from "../_componentes/esqueleto";
 
 /**
- * A tela de Acessos enquanto as seis consultas correm.
+ * A tela de Acessos enquanto as consultas correm.
  *
- * Ela agrupa a tabela por sessao cinco vezes — resumo, aparelho, secao, hora e
- * a lista —, e no periodo "Tudo" isso varre a tabela inteira. Sem este arquivo,
+ * Ela faz perto de vinte consultas — sessoes, telas, toques, mapa de calor,
+ * videos, downloads, simulacoes e o calendario —, e no periodo "Tudo" isso
+ * varre as tabelas inteiras. Sem este arquivo,
  * cada troca de filtro deixaria a tela anterior congelada ate tudo terminar, e
  * quem clicasse em "30 dias" acharia que o botao nao respondeu.
  *
  * A forma imita a da tela real: barra de filtros, faixa de quatro indicadores,
- * grafico largo, dois blocos lado a lado e a tabela. Esqueleto sem a forma do
+ * o calendario com dois blocos ao lado, o grafico largo, a tabela das telas,
+ * dois blocos lado a lado, o mapa de calor e as tabelas. Esqueleto sem a forma do
  * que vem depois troca a espera por um salto.
  */
 export default function Carregando() {
@@ -38,8 +40,22 @@ export default function Carregando() {
         ))}
       </div>
 
+      <div className="mt-4 grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <BlocoVazio altura="h-96" titulo="w-36" />
+        </div>
+        <div className="grid content-start gap-4 lg:col-span-5">
+          <BlocoVazio altura="h-36" titulo="w-28" />
+          <BlocoVazio altura="h-44" titulo="w-28" />
+        </div>
+      </div>
+
       <div className="mt-4">
         <BlocoVazio altura="h-56" titulo="w-36" />
+      </div>
+
+      <div className="mt-4">
+        <BlocoVazio altura="h-64" titulo="w-32" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -48,7 +64,15 @@ export default function Carregando() {
       </div>
 
       <div className="mt-4">
+        <BlocoVazio altura="h-96" titulo="w-32" />
+      </div>
+
+      <div className="mt-4">
         <BlocoVazio altura="h-72" titulo="w-24" />
+      </div>
+
+      <div className="mt-4">
+        <BlocoVazio altura="h-72" titulo="w-32" />
       </div>
     </>
   );

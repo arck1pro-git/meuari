@@ -1,21 +1,59 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   pessoasComAcesso,
   porAparelho,
   porHora,
-  porSecao,
   resumoDeAcessos,
+  paginasAbertas,
   sessoesDeAcesso,
   usuarioDaUrl,
+  TETO_DE_PAGINAS,
   TETO_DE_SESSOES,
+  type PaginaAberta,
   type SessaoDeAcesso,
 } from "@/lib/admin/acessos";
 import { resolverPeriodo } from "@/lib/admin/periodo";
+import { porValor, resumoDeSimulacoes } from "@/lib/admin/simulacoes";
+import {
+  calendarioDoMes,
+  downloads,
+  interesseDaPessoa,
+  mapaDeCalor,
+  mesDaUrl,
+  opcional,
+  TETO_DE_DOWNLOADS,
+  toquesMaisFeitos,
+  usoDasTelas,
+  videosAssistidos,
+} from "@/lib/admin/telemetria";
+import { sessaoValida } from "@/lib/auth";
 import { dataDeReferencia } from "@/lib/portal/dados";
-import { formatarDataCurta } from "@/lib/portal/formato";
-import { Bloco, Indicador } from "../_componentes/blocos";
+import {
+  formatarDataCurta,
+  formatarMoeda,
+  formatarMoedaCurta,
+} from "@/lib/portal/formato";
+import {
+  Bloco,
+  Cabeca,
+  Indicador,
+  LinhaComBarra,
+} from "../_componentes/blocos";
 import { CabecalhoDaSecao } from "../_componentes/cabecalho";
 import { GraficoDeHoras } from "../_componentes/graficos";
+import {
+  AvisoDeMigracao,
+  BlocoDeVideos,
+  formatarDuracao,
+  Interesses,
+  ListaDeDownloads,
+  ListaDeToques,
+  TabelaDeTelas,
+} from "./blocos-de-telemetria";
+import { CalendarioDoMes } from "./calendario";
 import { FiltrosDeAcesso } from "./filtros";
+import { MapaDeCalor } from "./mapa-de-calor";
 
 /**
  * Como o portal esta sendo usado: quem entrou, quando, por quanto tempo, por
@@ -26,10 +64,17 @@ import { FiltrosDeAcesso } from "./filtros";
  * guardava `audit_logs`, que registra **escrita** ("quem mudou esta taxa"), e
  * nada dizia que o investidor abriu o app terca de manha pelo celular.
  *
- * Tudo o que aparece vem de `acessos`, uma linha por tela aberta. A sessao é
+ * O que aparece vem de `acessos`, uma linha por tela aberta. A sessao é
  * derivada no `group by` — ver `lib/admin/acessos.ts`, que explica em detalhe
  * como a duracao é apurada e por que ela é **um piso**, e nunca um numero
  * exato.
+ *
+ * **A telemetria (pedido de 17/12/2026: "quero que metrifique tudo").** Por
+ * cima disso: o calendario do mes, o tempo e a rolagem de cada tela e aba, os
+ * botoes mais tocados, o mapa de calor, o tempo de video, quem baixou o que, as
+ * simulacoes e, com uma pessoa no filtro, o que interessa a ela. Os toques e o
+ * video vem de `eventos`; os downloads, de `audit_logs`; as consultas estao
+ * em `lib/admin/telemetria.ts`.
  *
  * ---
  *
@@ -53,6 +98,7 @@ export const dynamic = "force-dynamic";
 const NOME_DA_SECAO: Record<string, string> = {
   portal: "Meus aportes",
   obras: "Obras",
+  etapas: "Etapas",
   simulador: "Simulador",
   perfil: "Perfil",
   galeria: "Galeria",
@@ -75,26 +121,6 @@ function nomeDoAparelho(slug: string | null): string {
   return NOME_DO_APARELHO[slug] ?? slug;
 }
 
-/**
- * Duracao em palavra curta.
- *
- * Sem segundos acima de um minuto: "6 min 12 s" sugere uma precisao que a
- * medida nao tem — ver a nota sobre o piso em `lib/admin/acessos.ts`. Abaixo de
- * um minuto os segundos aparecem, porque ali a diferenca entre 5 s e 50 s é a
- * diferenca entre passar pela tela e olhar para ela.
- */
-function formatarDuracao(ms: number): string {
-  const segundos = Math.round(ms / 1000);
-  if (segundos < 60) return `${segundos} s`;
-
-  const minutos = Math.round(segundos / 60);
-  if (minutos < 60) return `${minutos} min`;
-
-  const horas = Math.floor(minutos / 60);
-  const resto = minutos % 60;
-  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
-}
-
 /** "Goiânia · GO", ou o que houver. */
 function lugarDe(sessao: SessaoDeAcesso): string | null {
   const partes = [sessao.cidade, sessao.regiao ?? sessao.pais].filter(Boolean);
@@ -104,30 +130,71 @@ function lugarDe(sessao: SessaoDeAcesso): string | null {
 export default async function AcessosPage({
   searchParams,
 }: {
-  /** `d` = periodo ou dia, `u` = pessoa. Ver `FiltrosDeAcesso`. */
-  searchParams: Promise<{ d?: string; u?: string }>;
+  /** `d` = periodo ou dia, `u` = pessoa, `m` = mes do calendario. */
+  searchParams: Promise<{ d?: string; u?: string; m?: string }>;
 }) {
-  const { d, u } = await searchParams;
+  /*
+   * A guarda aqui tambem, e nao só no layout do painel: o layout nao roda de
+   * novo na navegacao e nao impede o segmento de renderizar (guia do Next,
+   * `01-app/02-guides/authentication.md`). Esta tela mostra o comportamento de
+   * cada investidor pelo nome, e confere o papel por conta propria.
+   */
+  const admin = await sessaoValida();
+  if (admin?.tipo !== "administrador") redirect("/admin/login");
+
+  const { d, u, m } = await searchParams;
   // O "hoje" vem do banco, no fuso de Brasilia — o mesmo `dataDeReferencia` que
   // o Dashboard usa. `resolverPeriodo` é pura e o recebe pronto.
   const periodo = resolverPeriodo(d, await dataDeReferencia());
   const usuario = usuarioDaUrl(u);
+  const mes = mesDaUrl(m, periodo.hoje);
 
   /*
-   * As seis de uma vez: nenhuma depende do resultado da outra, e em serie a
-   * tela pagaria seis idas ao banco somadas. O `loading.tsx` ao lado cobre a
+   * Todas de uma vez: nenhuma depende do resultado da outra, e em serie a
+   * tela pagaria cada ida ao banco somada. O `Pool` tem cinco conexoes, entao
+   * elas entram em fila ali, e nao aqui. O `loading.tsx` ao lado cobre a
    * espera.
    */
-  const [resumo, aparelhos, secoes, horas, sessoes, pessoas] = await Promise.all(
-    [
-      resumoDeAcessos(periodo, usuario),
-      porAparelho(periodo, usuario),
-      porSecao(periodo, usuario),
-      porHora(periodo, usuario),
-      sessoesDeAcesso(periodo, usuario),
-      pessoasComAcesso(),
-    ],
-  );
+  const [
+    resumo,
+    aparelhos,
+    horas,
+    sessoes,
+    paginas,
+    pessoas,
+    calendario,
+    telas,
+    toques,
+    mapa,
+    videos,
+    baixados,
+    simulacoesOuNada,
+    valoresOuNada,
+    interesse,
+  ] = await Promise.all([
+    resumoDeAcessos(periodo, usuario),
+    porAparelho(periodo, usuario),
+    porHora(periodo, usuario),
+    sessoesDeAcesso(periodo, usuario),
+    paginasAbertas(periodo, usuario),
+    pessoasComAcesso(),
+    calendarioDoMes(mes, usuario),
+    usoDasTelas(periodo, usuario),
+    toquesMaisFeitos(periodo, usuario),
+    mapaDeCalor(periodo, usuario),
+    videosAssistidos(periodo, usuario),
+    downloads(periodo, usuario),
+    // `db/simulacoes.sql` pode faltar no banco, como o `eventos.sql`.
+    opcional(resumoDeSimulacoes(periodo, usuario), {
+      simulacoes: 0,
+      pessoas: 0,
+      aporteMedio: 0,
+      aporteTotal: 0,
+      comInteresse: 0,
+    }),
+    opcional(porValor(periodo, usuario), []),
+    usuario ? interesseDaPessoa(periodo, usuario) : Promise.resolve(null),
+  ]);
 
   const filtros = (
     <FiltrosDeAcesso
@@ -136,6 +203,33 @@ export default async function AcessosPage({
       usuario={usuario}
       hoje={periodo.hoje}
     />
+  );
+
+  // Os filtros da URL, para os links desta tela nao apagarem o que foi escolhido.
+  const busca = {
+    d: periodo.chave !== "hoje" ? periodo.chave : undefined,
+    u: usuario ?? undefined,
+  };
+
+  const blocoDoCalendario = (
+    <Bloco
+      titulo="Atividade do mês"
+      apoio="Sessões por dia. Quanto mais escuro o dia, mais acesso teve."
+    >
+      <CalendarioDoMes
+        mes={mes}
+        dias={calendario}
+        hoje={periodo.hoje}
+        busca={busca}
+      />
+    </Bloco>
+  );
+
+  // Algum bloco ficou vazio porque `db/eventos.sql` ainda nao entrou aqui.
+  const simulacoes = simulacoesOuNada.dado;
+  const valoresSimulados = valoresOuNada.dado;
+  const semMigracao = [telas, toques, mapa, videos, simulacoesOuNada].some(
+    (c) => c.semTabela,
   );
 
   if (resumo.paginas === 0) {
@@ -160,18 +254,55 @@ export default async function AcessosPage({
             </>
           )}
         </p>
+        {/* O calendario continua: ele tem o proprio recorte, o mes, e é
+            justamente onde se ve em que dia houve movimento. */}
+        {pessoas.length > 0 && (
+          <div className="escalonar mt-4">{blocoDoCalendario}</div>
+        )}
       </>
     );
   }
 
-  // Para as barras proporcionais dos dois blocos do meio.
+  // Para as barras proporcionais.
   const maiorAparelho = Math.max(...aparelhos.map((a) => a.sessoes));
-  const maiorSecao = Math.max(...secoes.map((s) => s.aberturas));
+  const maiorValor = Math.max(1, ...valoresSimulados.map((v) => v.simulacoes));
+  const nomeDaPessoa =
+    interesse?.nome ?? pessoas.find((p) => p.id === usuario)?.nome ?? "esta pessoa";
+  const linkDeSimulacoes = `/admin/simulacoes${
+    busca.d || busca.u
+      ? `?${new URLSearchParams(
+          Object.entries(busca).filter((e): e is [string, string] => Boolean(e[1])),
+        ).toString()}`
+      : ""
+  }`;
 
   return (
     <>
       <CabecalhoDaSecao titulo="Acessos" />
       {filtros}
+      {semMigracao && <AvisoDeMigracao />}
+
+      {/*
+       * Com uma pessoa no filtro, o resumo dela vem primeiro: é a pergunta de
+       * quem filtrou ("o que interessa a fulano"), e os blocos abaixo sao o
+       * detalhe de cada linha dele.
+       */}
+      {interesse && (
+        <div className="escalonar mt-4">
+          <Bloco
+            titulo={`O que interessa a ${nomeDaPessoa}`}
+            apoio={`Em ${periodo.rotulo.toLowerCase()}, pelo que a pessoa abriu, tocou, assistiu, simulou e baixou.`}
+          >
+            <Interesses
+              interesse={interesse}
+              telas={telas.dado}
+              toques={toques.dado.lista}
+              videos={videos.semTabela ? null : videos.dado.pessoas}
+              downloads={baixados.dado}
+            />
+          </Bloco>
+        </div>
+      )}
 
       {/* A faixa: larga, baixa e dividida por filetes — a mesma do Dashboard, e
           pelo mesmo motivo. Os quatro numeros se leem numa passada horizontal. */}
@@ -207,6 +338,86 @@ export default async function AcessosPage({
         />
       </dl>
 
+      {/* O mes ao lado de dois cortes curtos: o calendario é quadrado, e os
+          dois blocos da direita ocupam a altura dele sem esticar nada. */}
+      <div className="escalonar mt-4 grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">{blocoDoCalendario}</div>
+        <div className="grid content-start gap-4 lg:col-span-5">
+          <Bloco
+            titulo="Por aparelho"
+            apoio="Sessões em cada tipo de tela, pelo que o navegador declara."
+          >
+            <dl className="divide-y divide-zinc-200 border-t border-zinc-200">
+              {aparelhos.map((aparelho) => (
+                <LinhaComBarra
+                  key={aparelho.dispositivo}
+                  rotulo={nomeDoAparelho(aparelho.dispositivo)}
+                  valor={aparelho.sessoes}
+                  apoio={`${aparelho.paginas} ${
+                    aparelho.paginas === 1 ? "tela" : "telas"
+                  }`}
+                  proporcao={aparelho.sessoes / maiorAparelho}
+                />
+              ))}
+            </dl>
+          </Bloco>
+
+          <Bloco
+            titulo="Simulações"
+            apoio="Aportes simulados no portal no período."
+            acessorio={
+              <Link
+                href={linkDeSimulacoes}
+                className="shrink-0 text-xs font-semibold text-marinho hover:underline"
+              >
+                Ver todas
+              </Link>
+            }
+          >
+            {simulacoes.simulacoes === 0 ? (
+              <p className="text-xs text-neutral-500">
+                Nenhuma simulação no período.
+              </p>
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <dt className="text-neutral-500">Simulações</dt>
+                    <dd className="mt-0.5 text-lg font-bold tabular-nums text-tinta">
+                      {simulacoes.simulacoes}
+                    </dd>
+                    <dd className="text-neutral-400">
+                      de {simulacoes.pessoas}{" "}
+                      {simulacoes.pessoas === 1 ? "pessoa" : "pessoas"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Pediram contato</dt>
+                    <dd className="mt-0.5 text-lg font-bold tabular-nums text-tinta">
+                      {simulacoes.comInteresse}
+                    </dd>
+                    <dd className="text-neutral-400">
+                      aporte médio {formatarMoedaCurta(simulacoes.aporteMedio)}
+                    </dd>
+                  </div>
+                </dl>
+                <dl className="mt-3 divide-y divide-zinc-200 border-t border-zinc-200">
+                  {valoresSimulados.slice(0, 4).map((v) => (
+                    <LinhaComBarra
+                      key={v.aporte}
+                      rotulo={formatarMoeda(v.aporte)}
+                      valor={v.simulacoes}
+                      apoio={`${v.pessoas} ${v.pessoas === 1 ? "pessoa" : "pessoas"}`}
+                      proporcao={v.simulacoes / maiorValor}
+                    />
+                  ))}
+                </dl>
+              </>
+            )}
+          </Bloco>
+        </div>
+      </div>
+
       {/*
        * A que horas se entra. Linha inteira porque se le da esquerda para a
        * direita, como a curva de captacao do Dashboard: espremido ao lado de
@@ -225,46 +436,67 @@ export default async function AcessosPage({
         </Bloco>
       </div>
 
-      {/* Os dois cortes do mesmo uso, lado a lado: em que aparelho, e para
-          fazer o quê. Separados em blocos distantes, ninguem repara que a
-          coluna da direita é o que aconteceu dentro da esquerda. */}
+      {/* As abas e as telas, com o tempo: o que antes era só "quantas vezes
+          abriram" agora diz tambem quanto ficaram e ate onde desceram. */}
+      <div className="escalonar mt-4">
+        <Bloco
+          titulo="Telas e abas"
+          apoio="Quantas vezes cada uma foi aberta, quanto tempo se passou nela e até onde se rolou."
+        >
+          <TabelaDeTelas telas={telas.dado} />
+        </Bloco>
+      </div>
+
       <div className="escalonar mt-4 grid gap-4 lg:grid-cols-2">
         <Bloco
-          titulo="Por aparelho"
-          apoio="Sessões em cada tipo de tela, pelo que o navegador declara."
+          titulo="Botões e links mais tocados"
+          apoio="O que se toca em cada tela, e por quantas pessoas."
         >
-          <dl className="divide-y divide-zinc-200 border-t border-zinc-200">
-            {aparelhos.map((aparelho) => (
-              <LinhaComBarra
-                key={aparelho.dispositivo}
-                rotulo={nomeDoAparelho(aparelho.dispositivo)}
-                valor={aparelho.sessoes}
-                apoio={`${aparelho.paginas} ${
-                  aparelho.paginas === 1 ? "tela" : "telas"
-                }`}
-                proporcao={aparelho.sessoes / maiorAparelho}
-              />
-            ))}
-          </dl>
+          <ListaDeToques
+            lista={toques.dado.lista}
+            resumo={toques.dado.resumo}
+          />
         </Bloco>
 
         <Bloco
-          titulo="Abas abertas"
-          apoio="Quantas vezes cada seção do portal foi aberta."
+          titulo="Vídeos"
+          apoio="Quanto de cada vídeo foi assistido, sem contar trecho revisto."
         >
-          <dl className="divide-y divide-zinc-200 border-t border-zinc-200">
-            {secoes.map((secao) => (
-              <LinhaComBarra
-                key={secao.secao}
-                rotulo={nomeDaSecao(secao.secao)}
-                valor={secao.aberturas}
-                apoio={`${secao.pessoas} ${
-                  secao.pessoas === 1 ? "pessoa" : "pessoas"
-                }`}
-                proporcao={secao.aberturas / maiorSecao}
-              />
-            ))}
-          </dl>
+          <BlocoDeVideos
+            resumo={videos.dado.resumo}
+            pessoas={videos.dado.pessoas}
+          />
+        </Bloco>
+      </div>
+
+      <div className="escalonar mt-4">
+        <Bloco
+          titulo="Mapa de calor"
+          apoio="Onde se toca em cada tela, com celular e computador separados."
+        >
+          {mapa.dado.length === 0 ? (
+            <p className="text-xs text-neutral-500">
+              Nenhum toque com posição no período.
+            </p>
+          ) : (
+            <MapaDeCalor telas={mapa.dado} />
+          )}
+        </Bloco>
+      </div>
+
+      <div className="escalonar mt-4">
+        <Bloco
+          titulo="Quem baixou"
+          apoio="Documentos, contratos e vídeos da retrospectiva baixados no portal."
+          acessorio={
+            baixados.dado.length >= TETO_DE_DOWNLOADS ? (
+              <span className="shrink-0 text-xs text-neutral-500">
+                Mostrando os {TETO_DE_DOWNLOADS} mais recentes
+              </span>
+            ) : undefined
+          }
+        >
+          <ListaDeDownloads downloads={baixados.dado} />
         </Bloco>
       </div>
 
@@ -309,55 +541,46 @@ export default async function AcessosPage({
           </div>
         </Bloco>
       </div>
+
+      {/*
+       * Uma linha por tela aberta — o grao mais fino que existe aqui. A tabela
+       * de sessoes diz por quais abas a pessoa passou; esta diz a que horas,
+       * em que ordem e qual obra: "quem viu as etapas do Mirante", e nao só
+       * "quem passou por Obras".
+       */}
+      <div className="escalonar mt-4">
+        <Bloco
+          titulo="Telas abertas"
+          apoio="Cada tela, da mais recente para trás, com a obra quando há uma."
+          acessorio={
+            paginas.length >= TETO_DE_PAGINAS ? (
+              <span className="shrink-0 text-xs text-neutral-500">
+                Mostrando as {TETO_DE_PAGINAS} mais recentes de {resumo.paginas}
+              </span>
+            ) : undefined
+          }
+        >
+          <div className="-mx-1 overflow-x-auto px-1">
+            <table className="w-full min-w-[44rem] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-zinc-200 text-left">
+                  <Cabeca>Pessoa</Cabeca>
+                  <Cabeca>Quando</Cabeca>
+                  <Cabeca>Tela</Cabeca>
+                  <Cabeca numero>Tempo na tela</Cabeca>
+                  <Cabeca>Aparelho</Cabeca>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200">
+                {paginas.map((pagina) => (
+                  <LinhaDaPagina key={pagina.id} pagina={pagina} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Bloco>
+      </div>
     </>
-  );
-}
-
-/**
- * Rotulo, numero e uma barra proporcional ao maior da lista.
- *
- * Barra e nao rosca: sao listas curtas em que o que interessa é a ordem e a
- * distancia entre o primeiro e o resto. Uma rosca de tres fatias obriga a
- * comparar angulos para dizer qual é maior; a barra ja diz.
- *
- * A proporcao é contra **o maior item**, e nao contra o total: com o total, uma
- * lista bem distribuida vira cinco tocos curtos e nao se le nada.
- */
-function LinhaComBarra({
-  rotulo,
-  valor,
-  apoio,
-  proporcao,
-}: {
-  rotulo: string;
-  valor: number;
-  apoio: string;
-  proporcao: number;
-}) {
-  return (
-    <div className="py-2.5">
-      <div className="flex items-baseline justify-between gap-4">
-        <dt className="min-w-0 truncate text-xs text-neutral-600">
-          <span className="font-semibold text-tinta">{rotulo}</span>
-          <span className="ml-1.5 text-neutral-400">· {apoio}</span>
-        </dt>
-        <dd className="shrink-0 text-sm font-bold tabular-nums text-tinta">
-          {valor}
-        </dd>
-      </div>
-
-      <div
-        aria-hidden
-        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100"
-      >
-        <div
-          className="h-full rounded-full bg-marinho"
-          // `Math.max` com um fio: proporcao muito baixa desenharia uma barra de
-          // largura zero, que lê como ausencia em vez de "pouco".
-          style={{ width: `${Math.max(2, proporcao * 100)}%` }}
-        />
-      </div>
-    </div>
   );
 }
 
@@ -449,21 +672,74 @@ function LinhaDaSessao({ sessao }: { sessao: SessaoDeAcesso }) {
   );
 }
 
-function Cabeca({
-  children,
-  numero,
-}: {
-  children: React.ReactNode;
-  numero?: boolean;
-}) {
+/**
+ * Uma tela aberta: quem, quando, qual, por quanto tempo.
+ *
+ * A obra vem resolvida pela consulta quando a rota aponta para uma; fora
+ * isso, o que sobra da rota depois da secao aparece miudo ao lado —
+ * `/portal/historico` é "Meus aportes" com "historico" do lado, e nao uma
+ * linha igual a da aba.
+ */
+function LinhaDaPagina({ pagina }: { pagina: PaginaAberta }) {
+  const sobra = pagina.rota.split("/").slice(2).join("/");
+
   return (
-    <th
-      scope="col"
-      className={`pb-2 text-[0.6875rem] font-semibold tracking-wider text-neutral-400 uppercase ${
-        numero ? "text-right" : "text-left"
-      }`}
-    >
-      {children}
-    </th>
+    <tr>
+      <td className="py-3 pr-4">
+        <span className="font-semibold text-tinta">
+          {pagina.usuarioNome ?? "—"}
+        </span>
+      </td>
+
+      <td className="py-3 pr-4 whitespace-nowrap text-neutral-600 tabular-nums">
+        <span className="font-medium text-tinta">{pagina.hora}</span>
+        <span className="ml-1.5 text-xs text-neutral-400">
+          {formatarDataCurta(pagina.dia)}
+        </span>
+      </td>
+
+      <td className="py-3 pr-4">
+        <span className="font-medium text-tinta">
+          {nomeDaSecao(pagina.secao)}
+        </span>
+        {pagina.empreendimento ? (
+          <span className="ml-1.5 text-neutral-600">
+            · {pagina.empreendimento}
+          </span>
+        ) : (
+          sobra && (
+            <span className="ml-1.5 text-xs text-neutral-400">{sobra}</span>
+          )
+        )}
+      </td>
+
+      <td className="py-3 pr-4 text-right whitespace-nowrap tabular-nums">
+        {/* O traco de quando o navegador nao relatou o tempo desta tela —
+            que é o caso normal da ultima tela da visita. Ver `telemetria.tsx`. */}
+        {pagina.visivelMs === null ? (
+          <span
+            className="cursor-help text-neutral-400"
+            title="O navegador não relatou o tempo desta tela."
+          >
+            —
+          </span>
+        ) : (
+          <span className="font-medium text-tinta">
+            {formatarDuracao(pagina.visivelMs)}
+          </span>
+        )}
+      </td>
+
+      <td className="py-3">
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-neutral-600">
+          {nomeDoAparelho(pagina.dispositivo)}
+          {pagina.standalone && (
+            <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[0.625rem] font-semibold text-marinho">
+              app
+            </span>
+          )}
+        </span>
+      </td>
+    </tr>
   );
 }
