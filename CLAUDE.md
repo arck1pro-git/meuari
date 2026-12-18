@@ -611,8 +611,9 @@ O que o código segue de fato:
     (`FAIXAS` da forma e do prazo dele) com o degrau alcançado e quanto falta para o próximo. A conta é `simular()`.
     **Registro:** `registrarSimulacao` roda quando o valor fica parado 1,5 s, a partir do piso, uma vez por
     contrato e valor e só depois que a pessoa mexeu (o valor de partida, 100 mil, não conta); "Quero fazer este
-    aporte" registra na hora se ainda não registrou, marca o interesse e abre o `WHATSAPP` de `dialogo-aporte.tsx`
-    (ainda o número provisório).
+    aporte" registra na hora se ainda não registrou, marca o interesse e abre o `WHATSAPP` de `dialogo-aporte.tsx`:
+    desde 18/12/2026, a pedido, o da Fernanda, do comercial (`5547992864926`, o mesmo do site da Amaan). É o
+    mesmo link do "Fazer aporte" do celular.
   - **Obra** (`ObraDaMesa`): o nome, o estado, o local e o seletor no alto; com fotos, a galeria (`GaleriaDaMesa`,
     tela cheia pela `/galeria/<id>`) ao lado do andamento da incorporação, e a descrição num painel embaixo;
     sem fotos, a descrição toma o lugar da galeria. Sem datas nem cronograma. Depois, etapas e documentos.

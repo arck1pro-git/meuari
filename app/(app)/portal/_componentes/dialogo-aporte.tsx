@@ -5,10 +5,12 @@ import { IconeConversa } from "./icones";
 import { PastilhaDeIcone } from "./ui";
 
 /**
- * TODO: numero real do comercial. Nao existe telefone nos dados do portal —
- * ate ele chegar, este link abre o WhatsApp sem destinatario valido.
+ * O WhatsApp da Fernanda, do comercial (pedido de 18/12/2026: "deve levar
+ * para o contato da fernanda do comercial, aquele com final 4926"). É o
+ * mesmo numero comercial do site da Amaan. Vale para o "Fazer aporte" do
+ * celular e para o "Quero fazer este aporte" da mesa.
  */
-export const WHATSAPP = "https://wa.me/5500000000000";
+export const WHATSAPP = "https://wa.me/5547992864926";
 
 /**
  * O aviso que "Fazer aporte" abre.
