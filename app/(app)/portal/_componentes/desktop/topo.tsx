@@ -27,8 +27,9 @@ const HOJE = new Intl.DateTimeFormat("pt-BR", {
  *
  * **Preso no alto ao rolar** (\`sticky\`), na cor do chao com um pouco de
  * transparencia: o tema, o olho e o sino ficam sempre a mao, e o conteudo
- * que passa por baixo nao some de uma vez. O fio de baixo é o que separa os
- * dois.
+ * que passa por baixo nao some de uma vez. Sem fio embaixo (pedido de
+ * 18/12/2026: "tira a linha entre o header e o conteudo abaixo"): o topo
+ * corre no mesmo chao do conteudo.
  *
  * Nao é o cabecalho do celular: aquele corre sobre o painel do saldo e some
  * ao rolar. Mora na \`Moldura\`, e só existe do \`lg\` em diante.
@@ -59,7 +60,7 @@ export function TopoDoDesktop({
         : tituloDaRota(rota);
 
   return (
-    <header className="mesa sticky top-0 z-30 hidden border-b border-m-tinta/[0.06] bg-m-chao/85 backdrop-blur-xl lg:block">
+    <header className="mesa sticky top-0 z-30 hidden bg-m-chao/85 backdrop-blur-xl lg:block">
       <div className="mx-auto flex h-[4.5rem] max-w-[1360px] items-center justify-between gap-6 px-8">
         <div className="flex min-w-0 items-baseline gap-3">
           <p className="truncate text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-m-texto">

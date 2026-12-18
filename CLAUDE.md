@@ -588,7 +588,8 @@ O que o código segue de fato:
   - **Casca**: `BarraLateral` (`fixed`, 5,5rem, pele `painel-mesa`, solta 0,75rem da borda e `rounded-lg`, pedido
     de 18/12/2026; a `Moldura` recua `lg:pl-[6.25rem]`) com o símbolo da AMAAN, as quatro seções de
     `SECOES` (`desktop/secoes.ts`), ícone com o nome embaixo, e, no pé, o retrato que abre o menu da conta. O
-    `TopoDoDesktop` fica preso no alto (`sticky`, chão translúcido com blur): o título (saudação no Visão geral,
+    `TopoDoDesktop` fica preso no alto (`sticky`, chão translúcido com blur, sem fio embaixo desde 18/12/2026, a
+    pedido): o título (saudação no Visão geral,
     o nome da seção nas outras), a data, a chave do tema, o olho e o sino. O conteúdo vai até 1360px, centrado. O
     `Cabecalho` do celular é `lg:hidden`. Fora do `/portal` o miolo (telas claras do celular) vira uma folha branca
     de canto redondo na mesa.
