@@ -16,9 +16,62 @@ export type PontoDoPatrimonio = {
   aportes: number;
 };
 
-type Faixa = 6 | 12 | "tudo";
+export type Faixa = 6 | 12 | "tudo";
 
-const MARGEM = { topo: 16, direita: 64, base: 30, esquerda: 6 };
+/** As margens do desenho, as mesmas nos graficos de linha e de barras da mesa. */
+export const MARGEM = { topo: 16, direita: 64, base: 30, esquerda: 6 };
+
+/**
+ * Um controle segmentado da mesa: uma trilha com a opcao escolhida em relevo.
+ * Serve as faixas de tempo (6M, 12M, Tudo) e a modalidade (Final, Mensal).
+ * `aria-pressed`, e nao `radiogroup`: sao botoes que trocam o que o grafico
+ * mostra.
+ */
+export function Segmentos<T extends string | number>({
+  rotulo,
+  opcoes,
+  valor,
+  aoEscolher,
+}: {
+  rotulo: string;
+  opcoes: readonly { valor: T; texto: string }[];
+  valor: T;
+  aoEscolher: (valor: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={rotulo}
+      className="flex shrink-0 items-center gap-0.5 rounded-full bg-m-tinta/[0.04] p-0.5"
+    >
+      {opcoes.map((opcao) => (
+        <button
+          key={opcao.valor}
+          type="button"
+          aria-pressed={valor === opcao.valor}
+          onClick={() => aoEscolher(opcao.valor)}
+          className={`rounded-full px-3 py-1 text-[0.75rem] font-medium transition-colors duration-150 ${
+            valor === opcao.valor
+              ? "bg-m-painel-alto text-m-texto shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+              : "text-m-texto-3 hover:text-m-texto"
+          }`}
+        >
+          {opcao.texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** As faixas que fazem sentido para uma serie: so as menores que ela inteira. */
+export function faixasDaSerie(tamanho: number) {
+  return [
+    ...([6, 12] as const)
+      .filter((f) => tamanho > f)
+      .map((f) => ({ valor: f as Faixa, texto: `${f}M` })),
+    { valor: "tudo" as Faixa, texto: "Tudo" },
+  ];
+}
 
 /**
  * O grafico do patrimonio, a peca principal da Visao geral da mesa: o saldo
@@ -48,10 +101,13 @@ export function GraficoDoPatrimonio({
   pontos,
   altura = 240,
   cabecalho,
+  acessorio,
 }: {
   pontos: PontoDoPatrimonio[];
   altura?: number;
   cabecalho?: React.ReactNode;
+  /** No canto direito da linha das faixas: o seletor de modalidade. */
+  acessorio?: React.ReactNode;
 }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(0);
@@ -137,32 +193,20 @@ export function GraficoDoPatrimonio({
     <div>
       <div className="mb-3 flex min-h-8 items-center justify-between gap-4">
         <div className="min-w-0 flex-1">{cabecalho}</div>
-        {faixas.length > 0 && (
-          <div
-            role="group"
-            aria-label="Período do gráfico"
-            className="flex shrink-0 items-center gap-0.5 rounded-full bg-m-tinta/[0.04] p-0.5"
-          >
-            {[...faixas, "tudo" as const].map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={faixa === f}
-                onClick={() => {
-                  setFaixa(f);
-                  setAtivo(null);
-                }}
-                className={`rounded-full px-3 py-1 text-[0.75rem] font-medium transition-colors duration-150 ${
-                  faixa === f
-                    ? "bg-m-painel-alto text-m-texto shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
-                    : "text-m-texto-3 hover:text-m-texto"
-                }`}
-              >
-                {f === "tudo" ? "Tudo" : `${f}M`}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {faixas.length > 0 && (
+            <Segmentos
+              rotulo="Período do gráfico"
+              opcoes={faixasDaSerie(pontos.length)}
+              valor={faixa}
+              aoEscolher={(f) => {
+                setFaixa(f);
+                setAtivo(null);
+              }}
+            />
+          )}
+          {acessorio}
+        </div>
       </div>
 
       <div ref={caixa} className="grafico-sensivel relative" style={{ height: altura }}>
@@ -323,7 +367,7 @@ export function GraficoDoPatrimonio({
 }
 
 /** `600000` -> `600 mil`; `1250000` -> `1,3 mi`. Para o eixo. */
-function compacto(valor: number): string {
+export function compacto(valor: number): string {
   if (valor === 0) return "0";
   if (valor >= 1_000_000) {
     return `${(valor / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
@@ -336,7 +380,7 @@ function compacto(valor: number): string {
  * O topo do eixo e as marcas, em passos redondos (1, 2, 2,5 ou 5 vezes uma
  * potencia de dez): quatro faixas iguais do zero ate um pouco acima do maior.
  */
-function escalaRedonda(maior: number): { topo: number; marcas: number[] } {
+export function escalaRedonda(maior: number): { topo: number; marcas: number[] } {
   if (maior <= 0) return { topo: 1, marcas: [0] };
   const bruto = maior / 4;
   const potencia = 10 ** Math.floor(Math.log10(bruto));

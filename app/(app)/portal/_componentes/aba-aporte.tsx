@@ -55,6 +55,7 @@ export function AbaAporte({
   historico,
   recebimentos,
   serie,
+  temMensal,
   competenciaAtual,
   verTudoHref,
   retrospectiva,
@@ -62,14 +63,17 @@ export function AbaAporte({
   historico: ItemDoHistorico[];
   recebimentos: Recebimentos;
   /**
-   * A posicao mes a mes, quando o aporte é da modalidade `final`. Nesse
-   * regime o resultado nao cai na conta: fica retido e o saldo sobe, entao o
-   * grafico que faz sentido é o do progresso, e nao o dos creditos.
-   *
-   * `null` quando ha algum aporte `mensal` — ai o cartao mostra o que foi
-   * creditado, como sempre.
+   * A posicao mes a mes só dos contratos `final`. Nesse regime o resultado
+   * nao cai na conta: fica retido e o saldo sobe, entao o grafico que faz
+   * sentido é o do progresso, em linha. `null` sem contrato `final`.
    */
   serie: MesDaPosicao[] | null;
+  /**
+   * Ha contrato `mensal`: o grafico dele sao as barras do que foi creditado.
+   * Com as duas modalidades, um seletor Final | Mensal no canto do cartao
+   * troca um grafico pelo outro (pedido de 18/12/2026).
+   */
+  temMensal: boolean;
   /** `AAAA-MM` de hoje, apurado no banco. So atravessa ate o grafico. */
   competenciaAtual: string;
   /** Leva a `/portal/historico`, carregando o filtro de empreendimento. */
@@ -82,8 +86,13 @@ export function AbaAporte({
 }) {
   // `tudo` é o padrao: a primeira leitura do cartao é a vida inteira do aporte.
   const [periodo, setPeriodo] = useState<Periodo>("tudo");
+  // Abre no Final quando ha contrato `final`; senao, nos creditos.
+  const [modalidade, setModalidade] = useState<"final" | "mensal">(
+    serie !== null ? "final" : "mensal",
+  );
 
-  const progresso = serie !== null;
+  const ambas = serie !== null && temMensal;
+  const progresso = serie !== null && modalidade === "final";
 
   const { visiveis, mesesVisiveis, total } = useMemo(() => {
     const visiveis = recortar(
@@ -91,9 +100,10 @@ export function AbaAporte({
       periodo,
       competenciaAtual,
     );
-    const mesesVisiveis = serie
-      ? recortar(serie, periodo, competenciaAtual)
-      : [];
+    const mesesVisiveis =
+      serie && modalidade === "final"
+        ? recortar(serie, periodo, competenciaAtual)
+        : [];
 
     /*
      * O numero de cima acompanha o recorte, e cada regime conta o seu: no
@@ -109,7 +119,7 @@ export function AbaAporte({
         ? ultimo.saldoFinal
         : visiveis.reduce((soma, p) => soma + p.valor, 0),
     };
-  }, [recebimentos.pagamentos, serie, periodo, competenciaAtual]);
+  }, [recebimentos.pagamentos, serie, modalidade, periodo, competenciaAtual]);
 
   return (
     <div className="escalonar">
@@ -127,7 +137,7 @@ export function AbaAporte({
        */}
       <div id="recebimentos" className="scroll-mt-24">
         <Cartao>
-          {progresso || recebimentos.pagamentos.length > 0 ? (
+          {ambas || progresso || recebimentos.pagamentos.length > 0 ? (
             <>
               {/* O nome do grafico em cima, e o numero dele logo abaixo — a
                   mesma leitura do painel de saldo, um degrau menor. */}
@@ -135,13 +145,43 @@ export function AbaAporte({
                 <div className="min-w-0 grow">
                   {/* O mesmo par do painel do saldo, um degrau menor: rotulo
                       miudo em caixa alta, numero grande embaixo. */}
-                  <h2 className="text-[0.6875rem] leading-none font-semibold tracking-[0.12em] text-neutral-500 uppercase">
-                    {progresso
-                      ? "Evolução do saldo"
-                      : periodo === "tudo"
-                        ? "Créditos recebidos"
-                        : "Recebido no período"}
-                  </h2>
+                  {/* Com as duas modalidades, o seletor fica no canto
+                      direito, na linha do titulo. */}
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-[0.6875rem] leading-none font-semibold tracking-[0.12em] text-neutral-500 uppercase">
+                      {progresso
+                        ? "Evolução do saldo"
+                        : periodo === "tudo"
+                          ? "Créditos recebidos"
+                          : "Recebido no período"}
+                    </h2>
+                    {ambas && (
+                      <div
+                        role="group"
+                        aria-label="Modalidade do gráfico"
+                        className="flex shrink-0 rounded-full bg-nevoa-funda p-1"
+                      >
+                        {(["final", "mensal"] as const).map((id) => {
+                          const ligado = id === modalidade;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              aria-pressed={ligado}
+                              onClick={() => setModalidade(id)}
+                              className={`toque alvo-de-toque relative rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-azul ${
+                                ligado
+                                  ? "bg-white text-tinta shadow-[0_2px_8px_-2px_rgba(0,20,73,0.28)]"
+                                  : "text-neutral-500 hover:text-tinta"
+                              }`}
+                            >
+                              {id === "final" ? "Final" : "Mensal"}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                   <p className="valor-sensivel mt-2.5 text-[1.75rem] leading-none font-semibold tracking-[-0.02em] tabular-nums text-tinta">
                     {formatarMoeda(total)}
                   </p>
@@ -197,6 +237,12 @@ export function AbaAporte({
 
               {/* Só o grafico. A participacao de cada ciclo — e o rateio,
                   quando a taxa muda no meio — continua no toque da barra. */}
+              {!progresso && recebimentos.pagamentos.length === 0 ? (
+                // O Mensal de quem tem as duas, antes do primeiro credito.
+                <div className="mt-7">
+                  <GraficoVazio />
+                </div>
+              ) : (
               <div className="grafico-sensivel mt-7">
                 {(progresso ? mesesVisiveis.length : visiveis.length) > 0 ? (
                   progresso ? (
@@ -218,6 +264,7 @@ export function AbaAporte({
                   </p>
                 )}
               </div>
+              )}
             </>
           ) : (
             // O grafico precisa de pelo menos um ponto para existir; sem

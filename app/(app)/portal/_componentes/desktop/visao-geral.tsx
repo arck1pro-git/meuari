@@ -11,8 +11,27 @@ import { IconeLocal, IconeSimulador } from "../icones";
 import { LinkDaSecao } from "./abas-do-desktop";
 import { FiltroDaMesa } from "./filtro";
 import { GraficoDeCreditos } from "./grafico-creditos";
+import type { MesDoMensal } from "./grafico-mensal";
 import { GraficoDoPatrimonio, type PontoDoPatrimonio } from "./grafico-patrimonio";
+import { GraficoPorModalidade } from "./grafico-por-modalidade";
 import { LINK_DE_ACAO, Painel, Reais, Seta, Vazio } from "./ui";
+
+/** A legenda do grafico de linha: o saldo e o anel de cada aporte. */
+const LEGENDA_DO_SALDO = (
+  <p className="flex items-center gap-4 text-[0.75rem] text-m-texto-3">
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className="h-0.5 w-3.5 rounded-full bg-m-ouro" />
+      Saldo no fim do mês
+    </span>
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className="h-2 w-2 rounded-full border-[1.5px] border-m-ouro bg-m-painel"
+      />
+      Aporte
+    </span>
+  </p>
+);
 
 export type FatiaDaCarteira = {
   id: string;
@@ -51,6 +70,7 @@ export function VisaoGeral({
   participacao,
   meses,
   pontos,
+  porModalidade,
   creditos,
   fatias,
   obra,
@@ -66,6 +86,12 @@ export function VisaoGeral({
   participacao: number;
   meses: number;
   pontos: PontoDoPatrimonio[];
+  /**
+   * Com contratos `final` e `mensal`, a serie de cada modalidade: a linha do
+   * saldo só dos `final` e o credito de cada mes só dos `mensal`. `null` com
+   * uma modalidade só, e ai o grafico é o do patrimonio inteiro.
+   */
+  porModalidade: { final: PontoDoPatrimonio[]; mensal: MesDoMensal[] } | null;
   creditos: {
     meses: { competencia: string; valor: number }[];
     atual: string;
@@ -119,28 +145,35 @@ export function VisaoGeral({
           <FiltroDaMesa empreendimentos={empreendimentos} selecionado={selecionado} />
         </div>
 
-        {pontos.length > 1 && (
+        {porModalidade ? (
+          // As duas modalidades: um grafico para cada, com o seletor no canto.
           <div className="mt-5">
-            <GraficoDoPatrimonio
-              pontos={pontos}
+            <GraficoPorModalidade
+              final={porModalidade.final}
+              mensal={porModalidade.mensal}
+              atual={creditos.atual}
               altura={232}
-              cabecalho={
+              legendaDoFinal={LEGENDA_DO_SALDO}
+              legendaDoMensal={
                 <p className="flex items-center gap-4 text-[0.75rem] text-m-texto-3">
                   <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden className="h-0.5 w-3.5 rounded-full bg-m-ouro" />
-                    Saldo no fim do mês
+                    <span aria-hidden className="h-2.5 w-2 rounded-[2px] bg-m-ouro/40" />
+                    Crédito do mês
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="h-2 w-2 rounded-full border-[1.5px] border-m-ouro bg-m-painel"
-                    />
-                    Aporte
+                    <span aria-hidden className="h-2.5 w-2 rounded-[2px] bg-m-ouro" />
+                    Mês atual
                   </span>
                 </p>
               }
             />
           </div>
+        ) : (
+          pontos.length > 1 && (
+            <div className="mt-5">
+              <GraficoDoPatrimonio pontos={pontos} altura={232} cabecalho={LEGENDA_DO_SALDO} />
+            </div>
+          )
         )}
       </section>
 

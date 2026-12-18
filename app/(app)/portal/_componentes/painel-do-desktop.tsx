@@ -1,4 +1,4 @@
-import type { ItemDoHistorico, Posicao } from "@/lib/portal/calculo";
+import type { ItemDoHistorico, MesDaPosicao, Posicao } from "@/lib/portal/calculo";
 import type { Aporte, Obra } from "@/lib/portal/dados";
 import type { Recebimentos } from "@/lib/portal/recebimentos";
 import type { ContratoParaSimular } from "@/lib/portal/simulacao";
@@ -31,6 +31,7 @@ import { VisaoGeral, type FatiaDaCarteira } from "./desktop/visao-geral";
  */
 export function MesaDoDesktop({
   posicao,
+  serieDoFinal,
   rendimento,
   rentabilidade,
   aportes,
@@ -43,6 +44,8 @@ export function MesaDoDesktop({
   selecionado,
 }: {
   posicao: Posicao | null;
+  /** A posicao só dos contratos `final`, mes a mes; `null` sem nenhum. */
+  serieDoFinal: MesDaPosicao[] | null;
   rendimento: number;
   rentabilidade: number;
   aportes: Aporte[];
@@ -71,6 +74,7 @@ export function MesaDoDesktop({
   }));
   const ultimo =
     [...recebimentos.pagamentos].sort((a, b) => b.data.localeCompare(a.data))[0] ?? null;
+  const temMensal = aportes.some((a) => a.modalidade === "mensal");
 
   return (
     <div className="mesa mx-auto hidden max-w-[1360px] px-8 pt-6 pb-10 lg:block">
@@ -84,19 +88,21 @@ export function MesaDoDesktop({
             rentabilidade={rentabilidade}
             participacao={posicao?.participacaoMensal ?? 0}
             meses={posicao?.serie.length ?? 0}
-            pontos={
-              posicao?.serie.map((mes) => ({
-                competencia: mes.competencia,
-                saldo: mes.saldoFinal,
-                aportes: mes.aportes,
-              })) ?? []
+            pontos={posicao?.serie.map(paraPonto) ?? []}
+            porModalidade={
+              serieDoFinal && temMensal
+                ? {
+                    final: serieDoFinal.map(paraPonto),
+                    mensal: mesesDoMensal(aportes, porMes, atual),
+                  }
+                : null
             }
             creditos={{
               meses,
               atual,
               total: recebimentos.totalPago,
               ultimo: ultimo && { data: ultimo.data, valor: ultimo.valor },
-              temMensal: aportes.some((a) => a.modalidade === "mensal"),
+              temMensal,
             }}
             fatias={fatiasDaCarteira(contratos)}
             obra={obra}
@@ -135,6 +141,41 @@ export function MesaDoDesktop({
       />
     </div>
   );
+}
+
+/** Um mes da posicao como ponto do grafico de linha da mesa. */
+function paraPonto(mes: MesDaPosicao) {
+  return { competencia: mes.competencia, saldo: mes.saldoFinal, aportes: mes.aportes };
+}
+
+/**
+ * O credito de cada mes dos contratos `mensal`, do mes em que o primeiro
+ * entrou (ou do primeiro credito, se veio antes) ate o corrente, com zero nos
+ * meses sem lancamento. `porMes` está em centavos.
+ */
+function mesesDoMensal(
+  aportes: Aporte[],
+  porMes: Map<string, number>,
+  atual: string,
+): { competencia: string; valor: number }[] {
+  const inicio = [
+    ...aportes.filter((a) => a.modalidade === "mensal").map((a) => a.data.slice(0, 7)),
+    ...porMes.keys(),
+  ].sort()[0];
+  if (!inicio || inicio > atual) return [];
+  const meses: { competencia: string; valor: number }[] = [];
+  let [ano, mes] = inicio.split("-").map(Number);
+  for (;;) {
+    const competencia = `${ano}-${String(mes).padStart(2, "0")}`;
+    if (competencia > atual) break;
+    meses.push({ competencia, valor: (porMes.get(competencia) ?? 0) / 100 });
+    mes += 1;
+    if (mes > 12) {
+      mes = 1;
+      ano += 1;
+    }
+  }
+  return meses;
 }
 
 /** `AAAA-MM` dos doze meses que terminam em `atual`, do mais antigo ao atual. */

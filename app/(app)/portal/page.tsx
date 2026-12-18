@@ -113,6 +113,24 @@ export default async function PortalPage({
 
   const posicao = apurarPosicao(aportes, referencia);
   const historico = montarHistorico(aportes);
+
+  /*
+   * As duas modalidades sao contratos diferentes, e cada uma tem o seu grafico
+   * (pedido de 18/12/2026): a linha do `final`, com o saldo que cresce, e as
+   * barras do `mensal`, com o que caiu na conta. Quem tem as duas escolhe num
+   * seletor no canto do grafico, no celular e na mesa. A linha é só dos
+   * contratos `final`: o capital do `mensal` nao entra nela.
+   */
+  const temFinal = aportes.some((a) => a.modalidade === "final");
+  const temMensal = aportes.some((a) => a.modalidade === "mensal");
+  const serieDoFinal = !temFinal
+    ? null
+    : temMensal
+      ? (apurarPosicao(
+          aportes.filter((a) => a.modalidade === "final"),
+          referencia,
+        )?.serie ?? null)
+      : (posicao?.serie ?? null);
   // So o que foi lancado no /admin: o portal nao projeta credito nenhum.
   const recebimentos = montarRecebimentos(referencia, lancados);
 
@@ -278,19 +296,10 @@ export default async function PortalPage({
                  * mãos. No `final` o resultado fica retido e o saldo sobe: o
                  * que conta é o progresso, mes a mes. No `mensal` ele cai na
                  * conta todo dia 17, e ai o que conta é o credito de cada mes.
-                 *
-                 * A carteira precisa ser inteira `final` para trocar de
-                 * grafico — com um aporte `mensal` no meio, a serie de
-                 * progresso deixaria de fora justamente o dinheiro que saiu, e
-                 * o grafico mentiria por omissao.
+                 * Com as duas, o cartao ganha o seletor Final | Mensal.
                  */
-                serie={
-                  aportes.length > 0 &&
-                  aportes.every((a) => a.modalidade === "final") &&
-                  posicao
-                    ? posicao.serie
-                    : null
-                }
+                serie={serieDoFinal}
+                temMensal={temMensal}
                 // `AAAA-MM` do fuso do banco, e nao do navegador: é o mesmo
                 // relogio que decide os creditos.
                 competenciaAtual={referencia.slice(0, 7)}
@@ -385,6 +394,7 @@ export default async function PortalPage({
       {!celular && (
         <MesaDoDesktop
           posicao={posicao}
+          serieDoFinal={serieDoFinal}
           rendimento={rendimento}
           rentabilidade={rentabilidade}
           aportes={aportes}

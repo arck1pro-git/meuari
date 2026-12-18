@@ -608,6 +608,14 @@ O que o código segue de fato:
     vez — o único movimento de enfeite —, leitura por ponteiro e setas, 6M/12M/tudo), e ao lado o "Resumo da
     carteira" (aportado, rendimento, participação com o ao ano em juros simples, créditos) com o botão "Simular
     novo aporte". Depois, créditos dos últimos doze meses e onde está o capital; a obra e as últimas movimentações.
+  - **Final e mensal (pedido de 18/12/2026: "se o lead tem 2 tipos de contrato... um seletor de final e mensal",
+    "mesma coisa no mobile", "um de linha pra final e um mensal de barras... lembre que são contratos
+    diferentes"):** quem tem as duas modalidades ganha um seletor Final | Mensal no canto direito de cima do
+    gráfico, na mesa (`GraficoPorModalidade`) e no cartão do Início do celular (`AbaAporte`). Abre no Final. O
+    Final é a linha do saldo só dos contratos `final` (`serieDoFinal` da `page.tsx`, um `apurarPosicao` só com
+    eles); o Mensal são as barras do crédito de cada mês, só do `mensal` (na mesa, `GraficoDoMensal`; no
+    celular, `GraficoRecebimentos`). Um não entra no outro. Com uma modalidade só, nada muda: o gráfico da mesa é
+    o do patrimônio inteiro.
   - **Aportes** (`AportesDaMesa`): o extrato em `<table>` com duas vistas (aportes por ano com subtotal; créditos),
     e ao lado os aportes somados por ano e o atalho para Simular.
   - **Simular** (`SimuladorDaMesa`, pedido de 14/12/2026: "módulo próprio e bem bonitão"): à esquerda "Monte o
