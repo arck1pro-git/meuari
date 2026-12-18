@@ -17,6 +17,12 @@
 export const CONTAS_DE_DEMONSTRACAO: readonly string[] = [
   // arck1pro.ti+investidor@gmail.com, criada em 17/12/2026.
   "d33ba758-0c54-44e1-838c-6fb5609c6eb6",
+  // Fernanda Dartore, do comercial: conta de teste criada em 18/12/2026, a
+  // pedido, sem carteira.
+  "1c862427-ff22-4c59-8461-31e2effffce2",
+  // Daniel, do comercial: conta de teste criada em 18/12/2026, a pedido, sem
+  // carteira.
+  "1b639bd5-78c9-4faa-91bb-a56a669459f6",
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -130,7 +130,10 @@ derruba todas as sessões da pessoa ("sair de todos os aparelhos", troca de senh
   Consulta nova do admin sobre dado de investidor aplica a mesma condição. A primeira é
   `arck1pro.ti+investidor@gmail.com` (o `arck1pro.ti@gmail.com` é administrador), com contratos `final` fictícios
   no nível do Valdemar e, a pedido, o vídeo da retrospectiva do próprio Valdemar em `retrospectivas/2026/<id>.mp4`.
-  Avisos de documento e push ainda chegam a ela, como a qualquer investidor da obra.
+  Avisos de documento e push ainda chegam a ela, como a qualquer investidor da obra. Em 18/12/2026, a pedido, entraram
+  duas contas de teste do comercial, sem carteira: a Fernanda Dartore e o Daniel, com os e-mails que eles têm no
+  AmaanOffice (o e-mail não vai para o git). Criadas direto no banco de produção, sem linha em `audit_logs`; a
+  senha de cada uma foi combinada com o usuário.
   - O dia dos recortes é o de Brasília: `$1::date::timestamp at time zone $3`. Sem o `::timestamp`, o Postgres
     lê a `date` no fuso da sessão (GMT no Neon) e o dia começa às 18h do anterior. `lib/admin/simulacoes.ts`
     passou para essa forma em 17/12/2026.
