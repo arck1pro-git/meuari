@@ -701,14 +701,23 @@ html[data-valores="ocultos"] .grafico-sensivel {
     --m-acao: #e2c597;
     --m-sobre-acao: #0a0d14;
     --m-borda: rgb(255 255 255 / 0.07);
+    --m-borda-painel: rgb(255 255 255 / 0.07);
     --m-sombra: 0 0 0 0 transparent;
     --m-sombra-alta: 0 24px 48px -16px rgb(0 0 0 / 0.7);
   }
 
+  /*
+   * O claro (pedido de 18/12/2026: "inverta as cores... o fundo geral branco.
+   * componentes cinza claro por cima"): chao branco e paineis no cinza bem
+   * claro do celular (`nevoa`), sem fio e sem sombra — o tom é que separa,
+   * como nos cartoes do celular. As sobreposicoes (`painel-alto`) seguem
+   * brancas, com borda e sombra. O verde escureceu um pouco para passar de
+   * 4,5:1 sobre o cinza.
+   */
   .mesa-moldura[data-tema="claro"] {
     --m-esquema: light;
-    --m-chao: #f3f4f7;
-    --m-painel: #ffffff;
+    --m-chao: #ffffff;
+    --m-painel: #f4f6fa;
     --m-painel-alto: #ffffff;
     --m-texto: #0c1220;
     --m-texto-2: #4a5263;
@@ -716,11 +725,12 @@ html[data-valores="ocultos"] .grafico-sensivel {
     --m-tinta: #0c1220;
     --m-ouro: #b0823d;
     --m-ouro-texto: #87601f;
-    --m-ganho: #0a8456;
+    --m-ganho: #087c51;
     --m-acao: #0c1220;
     --m-sobre-acao: #ffffff;
     --m-borda: rgb(12 18 32 / 0.08);
-    --m-sombra: 0 1px 2px rgb(12 18 32 / 0.04), 0 4px 16px -8px rgb(12 18 32 / 0.08);
+    --m-borda-painel: transparent;
+    --m-sombra: 0 0 0 0 transparent;
     --m-sombra-alta: 0 24px 48px -16px rgb(12 18 32 / 0.22);
   }
 
@@ -740,13 +750,14 @@ html[data-valores="ocultos"] .grafico-sensivel {
   }
 
   /*
-   * O painel da mesa: a superficie, um fio de 1px e, no claro, uma sombra
-   * curta. Borda, e nao `ring`, para a sombra do tema nao brigar com o anel
-   * pelo `box-shadow`.
+   * O painel da mesa: a superficie e um fio de 1px no escuro; no claro, só o
+   * cinza, com o fio transparente (a borda fica, para nada mudar de medida
+   * na troca de tema). Borda, e nao `ring`, para a sombra do tema nao brigar
+   * com o anel pelo `box-shadow`.
    */
   .painel-mesa {
     background: var(--m-painel);
-    border: 1px solid var(--m-borda);
+    border: 1px solid var(--m-borda-painel);
     border-radius: 20px;
     box-shadow: var(--m-sombra);
   }
@@ -2004,8 +2015,8 @@ samp {
   }
 
   html:has(.mesa-moldura[data-tema="claro"]) {
-    background: #f3f4f7;
+    background: #ffffff;
     color-scheme: light;
-    scrollbar-color: rgb(12 18 32 / 0.2) #f3f4f7;
+    scrollbar-color: rgb(12 18 32 / 0.2) #ffffff;
   }
 }

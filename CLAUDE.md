@@ -580,7 +580,13 @@ O que o código segue de fato:
     (`lib/portal/tema.ts`), lido no layout (`temaDaMesa`, `lib/portal/aparelho.ts`) para a página já vir no tema
     certo; o `ChaveDoTema` do topo grava o cookie e troca na hora, com View Transition. O `html` é pintado na cor
     do chão do tema por `html:has(.mesa-moldura[data-tema=…])`. Olho e sino têm `tom="mesa"`.
-  - **Casca**: `BarraLateral` (`fixed`, 5,5rem, na cor do painel) com o símbolo da AMAAN, as quatro seções de
+    **No claro, chão branco e painel cinza** (pedido de 18/12/2026: "inverta as cores... o fundo geral branco.
+    componentes cinza claro por cima"): `m-chao` é `#ffffff`, `m-painel` é o `nevoa` do celular (`#f4f6fa`), e o
+    `painel-mesa` fica sem fio e sem sombra (`--m-borda-painel` transparente), como os cartões do celular. O que
+    acende dentro de um painel (segmento ativo) é `m-painel-alto`, branco no claro. `m-ganho` escureceu para
+    `#087c51`, para passar de 4,5:1 sobre o cinza. O escuro não mudou.
+  - **Casca**: `BarraLateral` (`fixed`, 5,5rem, pele `painel-mesa`, solta 0,75rem da borda e `rounded-lg`, pedido
+    de 18/12/2026; a `Moldura` recua `lg:pl-[6.25rem]`) com o símbolo da AMAAN, as quatro seções de
     `SECOES` (`desktop/secoes.ts`), ícone com o nome embaixo, e, no pé, o retrato que abre o menu da conta. O
     `TopoDoDesktop` fica preso no alto (`sticky`, chão translúcido com blur): o título (saudação no Visão geral,
     o nome da seção nas outras), a data, a chave do tema, o olho e o sino. O conteúdo vai até 1360px, centrado. O

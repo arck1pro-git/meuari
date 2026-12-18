@@ -28,18 +28,21 @@ const ICONE: Record<Secao, (props: { className?: string }) => React.ReactNode> =
  * AMAAN no alto, as quatro secoes — Visao geral, Aportes, Simular e Obra —, cada uma com
  * o icone e o nome embaixo, e a conta no pé.
  *
- * **É peca da mesa, e nao do celular.** Na cor dos paineis, separada do chao
- * por um fio; a secao aberta acende num fundo de tinta translucida, com o
- * icone em ouro. Segue o tema claro ou escuro pelas cores `m-*`. Nada aqui
- * reaproveita os atalhos do painel do saldo.
+ * **É peca da mesa, e nao do celular.** Um painel solto, com uma folga de
+ * 0,75rem da borda da tela e canto `rounded-lg` (pedido de 18/12/2026: "a
+ * sidebar deve ter uma leve margem e rounded-lg e fundo cinza claro"): a pele
+ * é a `painel-mesa`, cinza sobre o chao branco no claro. A secao aberta acende
+ * num fundo de tinta translucida, com o icone em ouro. Segue o tema claro ou
+ * escuro pelas cores `m-*`. Nada aqui reaproveita os atalhos do painel do
+ * saldo.
  *
  * No /portal cada item troca a secao no lugar, sem ir ao servidor
  * (`abrirAba`); fora dele é link para o /portal com a secao aberta. Os
  * enderecos sao os das abas do celular — ver `desktop/secoes.ts`.
  *
  * Mora na `Moldura`, entao nao remonta na troca de rota. `fixed`, a altura da
- * tela inteira; a `Moldura` abre o recuo (`lg:pl-[5.5rem]`). Abaixo do `lg` ela nao
- * existe.
+ * tela menos a folga; a `Moldura` abre o recuo (`lg:pl-[6.25rem]`: a largura
+ * mais a folga). Abaixo do `lg` ela nao existe.
  */
 export function BarraLateral({ nome }: { nome: string }) {
   const rota = usePathname();
@@ -53,7 +56,7 @@ export function BarraLateral({ nome }: { nome: string }) {
   }
 
   return (
-    <aside className="mesa fixed inset-y-0 left-0 z-40 hidden w-[5.5rem] flex-col items-center border-r border-m-tinta/[0.07] bg-m-painel lg:flex">
+    <aside className="mesa painel-mesa fixed inset-y-3 left-3 z-40 hidden w-[5.5rem] flex-col items-center rounded-lg lg:flex">
       <Link
         href="/portal"
         aria-label="Amaan Invest, visão geral"

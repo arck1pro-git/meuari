@@ -2,8 +2,8 @@
  * As pecas basicas da mesa do desktop. Server Components.
  *
  * Um painel só, e nao um cartao por numero: a mesa separa os assuntos em
- * paineis (`painel-mesa`: a cor `m-painel`, um fio de 1px e, no tema claro,
- * uma sombra curta), e dentro deles quem separa é o espaco e a linha fina —
+ * paineis (`painel-mesa`: a cor `m-painel` e, no escuro, um fio de 1px; no
+ * claro, o cinza sobre o chao branco, sem fio), e dentro deles quem separa é o espaco e a linha fina —
  * nunca outro cartao. Sombra alta só nas sobreposicoes (`flutuante-mesa`).
  */
 

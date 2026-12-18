@@ -79,13 +79,14 @@ export function Moldura({
     // aparece atras do cabecalho transparente nas telas claras. Branco, por
     // pedido: os cartoes se separam dele pelo cinza bem claro, sem borda.
     //
-    // `lg:pl-24`: o lugar da barra lateral, que é `fixed` e nao ocupa fluxo.
+    // `lg:pl-[6.25rem]`: o lugar da barra lateral, que é `fixed` e nao ocupa
+    // fluxo — os 5,5rem dela mais a folga de 0,75rem da borda.
     //
     // `mesa-moldura` pinta o `html` de `noite` no desktop (ver o pé do
     // `globals.css`), para o escuro ir ate o pé da tela.
     <div
       data-tema={tema}
-      className="mesa-moldura flex flex-1 flex-col bg-white lg:bg-m-chao lg:pl-[5.5rem]"
+      className="mesa-moldura flex flex-1 flex-col bg-white lg:bg-m-chao lg:pl-[6.25rem]"
     >
       {/* Aqui, e nao numa pagina, pelo mesmo motivo que faz esta moldura
           existir: ela nao remonta na troca de rota, entao o efeito de dentro

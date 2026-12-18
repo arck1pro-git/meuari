@@ -154,7 +154,7 @@ export function GraficoDoPatrimonio({
                 }}
                 className={`rounded-full px-3 py-1 text-[0.75rem] font-medium transition-colors duration-150 ${
                   faixa === f
-                    ? "bg-m-painel text-m-texto shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+                    ? "bg-m-painel-alto text-m-texto shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
                     : "text-m-texto-3 hover:text-m-texto"
                 }`}
               >
